@@ -11,6 +11,10 @@
 🎉🎉🎉Excited to share that our paper "LAKALMANTRACKER: ROBUST LEARNING-AIDED KALMAN FILTERING FOR MULTI-OBJECT TRACKING" has been accepted to ICASSP 2026! 🎉🎉🎉
 We will upload all the code once the paper has been accepted.
 
+🎉🎉🎉Excited to share that our paper "Motion Estimation for Multi-Object Tracking using KalmanNet with Semantic-Independent Encoding" has been accepted to Information Fusion! 🎉🎉🎉
+
+We are currently organizing the code and uploading it in stages.
+
 
 ## 📄 Documentation
 
