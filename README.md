@@ -16,6 +16,7 @@ We will upload all the code once the paper has been accepted.
 We are currently organizing the code and uploading it in stages.
 
 
+
 ## 📄 Documentation
 
 
@@ -426,6 +427,103 @@ NOTES: The evaluation was conducted on the SoccerNet testing set. Oracle detecti
     <td style="padding: 3pt 3pt;">62.94</td>
     <td style="padding: 3pt 3pt;">15405</td>
   </tr>
+</table>
+</div>
+
+
+### MIATrack
+Maneuver Infrared Anti-UAV Tracking Dataset (MIATrack)
+Detections from YOLO26m.
+Datasets from (Waiting for release).
+</div>
+</details>
+<div align="center">
+<table style="border-collapse: collapse; border: none; border-spacing: 0; text-align: center;">
+  <tr>
+    <td style="padding: 3pt 3pt;"><b>Tracker</b></td>
+    <td style="padding: 3pt 3pt;"><b>Motion Model</b></td>
+    <td style="padding: 3pt 3pt;"><b>Status</b></td>
+    <td style="padding: 3pt 3pt;"><b>HOTA</b><span style="color:#1f2328">↑</span></td>
+    <td style="padding: 3pt 3pt;"><b>DetA</b><span style="color:#1f2328">↑</span></td>
+    <td style="padding: 3pt 3pt;"><b>AssA</b><span style="color:#1f2328">↑</span></td>
+    <td style="padding: 3pt 3pt;"><b>MOTA</b><span style="color:#1f2328">↑</span></td>
+    <td style="padding: 3pt 3pt;"><b>IDF1</b><span style="color:#1f2328">↑</span></td>
+    <td style="padding: 3pt 3pt;"><b>IDSw↓</b></td>
+  </tr>
+
+  <!-- SORT 组 -->
+  <tr>
+    <td style="padding: 3pt 3pt;"><a href="https://ieeexplore.ieee.org/document/7533003" target="_blank">SORT</a></td>
+    <td style="padding: 3pt 3pt;">Kalman filter (Original)</td>
+    <td style="padding: 3pt 3pt;">✅</td>
+    <td style="padding: 3pt 3pt;">33.546</td>
+    <td style="padding: 3pt 3pt;">35.849</td>
+    <td style="padding: 3pt 3pt;">32.223</td>
+    <td style="padding: 3pt 3pt;">46.501</td>
+    <td style="padding: 3pt 3pt;">39.788</td>
+    <td style="padding: 3pt 3pt;">754</td>
+  </tr>
+
+  <!-- ByteTrack 组 -->
+  <tr>
+    <td style="padding: 3pt 3pt;"><a href="https://link.springer.com/10.1007/978-3-031-20047-2_1" target="_blank">ByteTrack</a></td>
+    <td style="padding: 3pt 3pt;">Kalman filter (Original)</td>
+    <td style="padding: 3pt 3pt;">✅</td>
+    <td style="padding: 3pt 3pt;">40.921</td>
+    <td style="padding: 3pt 3pt;">43.220</td>
+    <td style="padding: 3pt 3pt;">39.688</td>
+    <td style="padding: 3pt 3pt;">58.557</td>
+    <td style="padding: 3pt 3pt;">49.901</td>
+    <td style="padding: 3pt 3pt;">210</td>
+  </tr>
+
+  <!-- OC-SORT 行 -->
+  <tr>
+    <td style="padding: 3pt 3pt;"><a href="https://arxiv.org/abs/2203.14360" target="_blank">OC-SORT</a></td>
+    <td style="padding: 3pt 3pt;">Kalman filter (Original)</td>
+    <td style="padding: 3pt 3pt;">✅</td>
+    <td style="padding: 3pt 3pt;">22.573</td>
+    <td style="padding: 3pt 3pt;">32.157</td>
+    <td style="padding: 3pt 3pt;">18.042</td>
+    <td style="padding: 3pt 3pt;">35.318</td>
+    <td style="padding: 3pt 3pt;">23.666</td>
+    <td style="padding: 3pt 3pt;">2390</td>
+  </tr>
+  <tr>
+    <td style="padding: 3pt 3pt;"><a href="https://arxiv.org/abs/2203.14360" target="_blank">SparseTrack</a></td>
+    <td style="padding: 3pt 3pt;">Kalman filter (Original)</td>
+    <td style="padding: 3pt 3pt;">✅</td>
+    <td style="padding: 3pt 3pt;">31.912</td>
+    <td style="padding: 3pt 3pt;">38.559</td>
+    <td style="padding: 3pt 3pt;">26.684</td>
+    <td style="padding: 3pt 3pt;">46.455</td>
+    <td style="padding: 3pt 3pt;">37.236</td>
+    <td style="padding: 3pt 3pt;">2055</td>
+  </tr>
+  <tr>
+    <td style="padding: 3pt 3pt;"><a href="https://arxiv.org/abs/2203.14360" target="_blank">ImprAsso</a></td>
+    <td style="padding: 3pt 3pt;">Kalman filter (Original)</td>
+        <td style="padding: 3pt 3pt;">✅</td>
+    <td style="padding: 3pt 3pt;">44.535</td>
+    <td style="padding: 3pt 3pt;">55.747</td>
+    <td style="padding: 3pt 3pt;">36.439</td>
+    <td style="padding: 3pt 3pt;">68.856</td>
+    <td style="padding: 3pt 3pt;">50.732</td>
+    <td style="padding: 3pt 3pt;">2659</td>
+  </tr>
+  <tr>
+    <td style="padding: 3pt 3pt;"><a href="https://arxiv.org/abs/2203.14360" target="_blank">HybridSORT</a></td>
+    <td style="padding: 3pt 3pt;">Kalman filter (Original)</td>
+        <td style="padding: 3pt 3pt;">✅</td>
+    <td style="padding: 3pt 3pt;">42.040</td>
+    <td style="padding: 3pt 3pt;">48.493</td>
+    <td style="padding: 3pt 3pt;">38.810</td>
+    <td style="padding: 3pt 3pt;">65.929</td>
+    <td style="padding: 3pt 3pt;">49.629</td>
+    <td style="padding: 3pt 3pt;">282</td>
+  </tr>
+
+
 </table>
 </div>
 
