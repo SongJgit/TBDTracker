@@ -27,7 +27,7 @@
 
 
 gt_structure_config:
-  data_root: '/data/MOT_Datasets/AntiUAV-MultiUAV-tr50-val50'
+  data_root: '${ORIGIN_DATAROOT_ANTIUAV}'
   has_split: True
   train_or_test: val
   train_folder_name: train
@@ -50,7 +50,6 @@ tracker_structure_config:
   trackers_to_eval:   # None for all
 
 
-# other options
 OUTPUT_SUB_FOLDER: 'trackeval'    # Where to save eval results (if None  same as TRACKERS_FOLDER)
 
 SEQ_INFO:  null # seq_name: seq_length

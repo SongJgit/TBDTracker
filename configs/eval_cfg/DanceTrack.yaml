@@ -27,7 +27,7 @@
 
 
 gt_structure_config:
-  data_root: '/data/MOT_Datasets/DanceTrack'
+  data_root: '${ORIGIN_DATAROOT_DANCETRACK}'
   has_split: True
   train_or_test: val
   train_folder_name: train
@@ -37,7 +37,11 @@ gt_structure_config:
   gt_loc_format: '{data_root}/{split_name}/{seq_name}/{gt_folder_name}/{gt_txt_name}'
 
 tracker_structure_config:
-  trackers_folder: './results_tracked/dancetrack-val/sort/fromdet-KF'
+  # trackers_folder: './result/dancetrack_MambaTrack/val'
+  # trackers_folder: '/data/Project/MOT_Methods/TBDTracker-dev/results_tracked/dancetrack-val/sort/fromdet-KF'
+  # trackers_folder: '/data/Project/MOT_Methods/TBDTracker-dev/results_tracked/dancetrack-val/GMPHD-OGM/fromdet-0.3conf'
+  trackers_folder: '/data/Project/MOT_Methods/TBDTracker-dev/results_tracked/dancetrack-val/TrackSSM/fromdet-0.8'
+  # trackers_folder: '/data/Project/MOT_Methods/TBDTracker-dev/results_tracked/dancetrack-val/sort/fromdet-SIK-01-valAR=0.66962-WH'
   has_split: True
   split_name: val
   has_tracker_name: False
@@ -45,9 +49,11 @@ tracker_structure_config:
 
 
 # other options
-OUTPUT_SUB_FOLDER: 'trackeval'    # Where to save eval results (if None  same as TRACKERS_FOLDER)
+OUTPUT_FOLDER:   # Where to save eval results (if None  same as TRACKERS_FOLDER)
+OUTPUT_SUB_FOLDER: 'trackeval'
 
-SEQ_INFO:  null # seq_name: seq_length
+SEQ_INFO:  
+  # dancetrack0004: 5000 # seq_name: seq_length
 
 
 # CLASS configs

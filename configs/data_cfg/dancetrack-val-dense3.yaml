@@ -1,0 +1,20 @@
+# Scratch cfg for profiling the batched state pool on the three densest val
+# sequences. Delete after use; same keys as dancetrack-val.yaml.
+
+DATASET_ROOT: '${ORIGIN_DATAROOT_DANCETRACK}'
+RESULTS_DETECTED: '${DET_DATAROOT_DANCETRACK}'
+SPLIT: val
+CATEGORY_NAMES:
+  - 'dancer'
+
+CATEGORY_DICT:
+  0: 'dancer'
+
+CERTAIN_SEQS:
+  - 'dancetrack0094'
+  - 'dancetrack0081'
+  - 'dancetrack0041'
+IGNORE_SEQS:
+  -
+
+YAML_DICT: ''

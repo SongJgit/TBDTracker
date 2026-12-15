@@ -1,6 +1,7 @@
 # Config file of MOT17 dataset
 
-DATASET_ROOT: '/data/MOT_Datasets/MOT17-tr50-val50'  # your dataset root
+DATASET_ROOT: '${ORIGIN_DATAROOT_MOT17_HALF}'  # your dataset root
+RESULTS_DETECTED: '${DET_DATAROOT_MOT17_HALF}'
 SPLIT: val
 CATEGORY_NAMES:  # category names to show
   - 'pedestrian'

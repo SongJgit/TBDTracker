@@ -1,0 +1,17 @@
+# Config file of MOT17 dataset
+# 用于测试代码正确性的脚本
+DATASET_ROOT: '${ORIGIN_DATAROOT_DANCETRACK}'  # your dataset root
+RESULTS_DETECTED: '${DET_DATAROOT_DANCETRACK}'
+SPLIT: val
+CATEGORY_NAMES:  # category names to show
+  - 'dancer'
+
+CATEGORY_DICT:
+  0: 'dancer'
+
+CERTAIN_SEQS:
+  -  'dancetrack0004'
+IGNORE_SEQS:  # Seqs you want to ignore
+  -
+
+YAML_DICT: ''  # NOTE: ONLY for yolo v5 model loader(func DetectMultiBackend)

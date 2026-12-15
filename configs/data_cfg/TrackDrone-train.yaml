@@ -1,0 +1,16 @@
+DATASET_ROOT: '${ORIGIN_DATAROOT_VISDRONE}'  # your dataset root
+RESULTS_DETECTED: '${DET_DATAROOT_VISDRONE}'
+SPLIT: train
+CATEGORY_NAMES:  # category names to show
+  - 'drone'
+
+CATEGORY_DICT:
+  0: 'drone'
+
+CERTAIN_SEQS:
+  - drones_002_01
+
+IGNORE_SEQS:  # Seqs you want to ignore
+  -
+
+YAML_DICT: ''  # NOTE: ONLY for yolo v5 model loader(func DetectMultiBackend)

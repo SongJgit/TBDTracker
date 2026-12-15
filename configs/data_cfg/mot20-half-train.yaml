@@ -1,0 +1,17 @@
+# Config file of MOT17 dataset
+
+DATASET_ROOT: '${ORIGIN_DATAROOT_MOT20_HALF}'  # your dataset root
+RESULTS_DETECTED: '${DET_DATAROOT_MOT20_HALF}'
+SPLIT: train
+CATEGORY_NAMES:  # category names to show
+  - 'pedestrian'
+
+CATEGORY_DICT:
+  0: 'pedestrian'
+
+CERTAIN_SEQS:
+  -
+IGNORE_SEQS:  # Seqs you want to ignore
+  -
+
+YAML_DICT: ''  # NOTE: ONLY for yolo v5 model loader(func DetectMultiBackend)

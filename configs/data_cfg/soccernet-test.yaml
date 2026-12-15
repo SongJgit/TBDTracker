@@ -1,0 +1,19 @@
+# Config file of MOT17 dataset
+
+DATASET_ROOT: '${ORIGIN_DATAROOT_SNMOT}'  # your dataset root
+# Detections already ship inside the dataset folder, so point RESULTS_DETECTED
+# at the dataset's own detections directory instead of the default results_detected.
+RESULTS_DETECTED: '${DET_DATAROOT_SNMOT}'
+SPLIT: test
+CATEGORY_NAMES:  # category names to show
+  - 'player'
+
+CATEGORY_DICT:
+  0: 'player'
+
+CERTAIN_SEQS:
+  -
+IGNORE_SEQS:  # Seqs you want to ignore
+  -
+
+YAML_DICT: ''  # NOTE: ONLY for yolo v5 model loader(func DetectMultiBackend)

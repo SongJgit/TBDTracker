@@ -26,7 +26,7 @@
 #                                |_______ ${seq_name}.txt
 
 gt_structure_config:
-  data_root: '/data/MOT_Datasets/SNMOT'
+  data_root: '${ORIGIN_DATAROOT_SNMOT}'
   has_split: True
   train_or_test: test
   train_folder_name: train
@@ -36,7 +36,8 @@ gt_structure_config:
   gt_loc_format: '{data_root}/{split_name}/{seq_name}/{gt_folder_name}/{gt_txt_name}'
 
 tracker_structure_config:
-  trackers_folder: './results_tracked/snmot/bytetrack/fromdet-KF'
+  # trackers_folder: '/data/Project/MOT_Methods/TBDTracker/results_tracked/snmot/bytetrack/fromdet-KF'
+  trackers_folder: '/data/Project/MOT_Methods/TBDTracker/results_tracked/snmot/bytetrack/fromdet-KNetArch2'
   has_split: True
   split_name: test
   has_tracker_name: False
@@ -44,11 +45,13 @@ tracker_structure_config:
 
 
 # other options
+# other options
+OUTPUT_FOLDER:     # Where to save eval results (if None  same as TRACKERS_FOLDER)
+OUTPUT_SUB_FOLDER: 'trackeval'    # Where to save eval results (if None  same as TRACKERS_FOLDER)
 
-OUTPUT_SUB_FOLDER: 'trackeval'   # Where to save eval results (if None  same as TRACKERS_FOLDER)
-
-SEQ_INFO:  null # seq_name: seq_length
-
+SEQ_INFO:   # seq_name: seq_length
+  # 'SNMOT-116': 5000
+  # 'SNMOT-117': 5000
 
 # CLASS configs
 CLASS_NAME_TO_CLASS_ID:
