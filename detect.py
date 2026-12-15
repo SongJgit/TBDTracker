@@ -5,13 +5,14 @@ from PIL import Image
 from tqdm import tqdm
 import yaml
 
-from loguru import logger
+from tracker.utils.logger_config import global_logger as logger
 import argparse
 
 from tracker.utils.torch_utils import select_device
 from tracker.utils.tools import save_results
 from tracker.utils.visualization import plot_img, save_video
 from tracker.utils.my_timer import Timer
+from paths.path_resolver import resolve_paths, DATA_CFG_ROOT
 from tracker.data.dataset import TestDataset
 
 from tracker.detectors.model import DetectModel, default_imgsz
@@ -56,6 +57,13 @@ def main(args, dataset_cfgs):
     if args.img_size is None:
         args.img_size = default_imgsz(args.detector)
 
+    # When --save_dir is not given, fall back to the per-dataset RESULTS_DETECTED
+    # key (defaulting to the global value in paths.yaml). This mirrors track.py's
+    # behavior so detections are written where track.py will later read them from.
+    if args.save_dir is None:
+        args.save_dir = dataset_cfgs.get('RESULTS_DETECTED')
+        if args.save_dir is not None:
+            logger.info(f'Using detections save dir from config RESULTS_DETECTED: {args.save_dir}')
     save_dir = args.save_dir
     """2. load detector"""
     device = select_device(args.device)
@@ -127,7 +135,7 @@ def main(args, dataset_cfgs):
             if args.save_images:
                 plot_img(img=ori_img,
                          frame_id=frame_idx,
-                         results=[tlwh, [-1] * len(output), categories],
+                         results=[tlwh, [-1] * len(output), categories, scores],
                          save_dir=os.path.join(save_dir, SPLIT, seq, 'img1'))
 
         save_results(folder_name=os.path.join(save_dir, SPLIT, seq, 'det'), seq_name='det', results=results)
@@ -149,7 +157,8 @@ if __name__ == '__main__':
 
     args = get_args()
 
-    with open(args.dataset, 'r') as f:
+    with open(os.path.join(DATA_CFG_ROOT, f'{args.dataset}.yaml'), 'r', encoding='utf-8') as f:
         cfgs = yaml.load(f, Loader=yaml.FullLoader)
+    resolve_paths(cfgs)
 
     main(args, cfgs)

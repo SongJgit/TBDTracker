@@ -12,6 +12,7 @@ from tracker.evaluator.custom_dataset import CustomDataset
 # sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import trackeval  # noqa: E402
 from tabulate import tabulate
+from paths.path_resolver import resolve_paths
 
 
 def has_None(seq_info: Union[dict, None]) -> bool:
@@ -148,28 +149,36 @@ def main(args, yaml_dataset_config):
 
     print(combined_metrics)
     headers = ['Class', 'HOTA', 'DetA', 'AssA', 'MOTA', 'IDF1', 'IDSW']
-    out_put_file = os.path.join(yaml_dataset_config['tracker_structure_config']['trackers_folder'],  
-                                yaml_dataset_config['tracker_structure_config']['split_name'], yaml_dataset_config['OUTPUT_SUB_FOLDER'], 'abstract.txt')
+    output_dir = os.path.join(yaml_dataset_config['tracker_structure_config']['trackers_folder'],
+                              yaml_dataset_config['tracker_structure_config']['split_name'],
+                              yaml_dataset_config['OUTPUT_SUB_FOLDER'])
+    out_put_file = os.path.join(output_dir, 'abstract.txt')
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
     with open(out_put_file, 'a') as f:
-        f.write(','.join(map(str,  headers)) + '\n')  
+        f.write(','.join(map(str, headers)) + '\n')
     for dataset_name, dataset_metrics in combined_metrics.items():
         for path, path_metrics in dataset_metrics.items():
             for label, metrics in path_metrics.items():
                 print(f'{dataset_name} {path}')
                 print(f'TrackEval COMBINED Metrics (All Sequences Merged):{dataset_name}-{path} ')
                 table_data = [[
-                    label, f"{metrics['HOTA']:.3f}", f"{metrics['DetA']:.3f}", f"{metrics['AssA']:.3f}", f"{metrics['MOTA']:.3f}",
-                    f"{metrics['IDF1']:.3f}", metrics['IDSW']]]
+                    label, f"{metrics['HOTA']:.3f}", f"{metrics['DetA']:.3f}", f"{metrics['AssA']:.3f}",
+                    f"{metrics['MOTA']:.3f}", f"{metrics['IDF1']:.3f}", metrics['IDSW']]]
 
                 print(tabulate(table_data, headers=headers, tablefmt='grid', stralign='center'))
 
                 with open(out_put_file, 'a') as f:
-                    f.write(','.join(
-                        [
-                    label, str(f"{metrics['HOTA']:.3f}"), str(f"{metrics['DetA']:.3f}"), str(f"{metrics['AssA']:.3f}"), str(f"{metrics['MOTA']:.3f}"),
-                    str(f"{metrics['IDF1']:.3f}"), str(metrics['IDSW'])]
-                    ) + '\n')  
-    print(f"Eval results saved to: {os.path.join(yaml_dataset_config['tracker_structure_config']['trackers_folder'],yaml_dataset_config['tracker_structure_config']['split_name'], yaml_dataset_config['OUTPUT_SUB_FOLDER'])}")
+                    f.write(','.join([
+                        label,
+                        str(f"{metrics['HOTA']:.3f}"),
+                        str(f"{metrics['DetA']:.3f}"),
+                        str(f"{metrics['AssA']:.3f}"),
+                        str(f"{metrics['MOTA']:.3f}"),
+                        str(f"{metrics['IDF1']:.3f}"),
+                        str(metrics['IDSW'])]) + '\n')
+    print(f'Eval results saved to: {output_dir}')
+
 
 if __name__ == '__main__':
 
@@ -179,5 +188,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     with open(args.config_path, 'r') as f:
         yaml_dataset_config = yaml.safe_load(f)
+    resolve_paths(yaml_dataset_config)
 
     main(args, yaml_dataset_config)
