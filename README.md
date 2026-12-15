@@ -15,7 +15,9 @@ We will upload all the code once the paper has been accepted.
 
 We are currently organizing the code and uploading it in stages.
 
+📖 中文文档：[docs/README_zh.md](docs/README_zh.md)
 
+📖 **How to Use**：[English](docs/how_to_use_en.md) · [中文](docs/how_to_use_zh.md)
 
 ## 📄 Documentation
 
@@ -32,6 +34,78 @@ pip install -e .
 ```
 
 </details>
+
+## Dataset & Path Configuration
+
+All dataset and result-directory paths are centralized in **`paths/paths.yaml`**.
+When you move the project to a new machine, **edit only this one file** — you do
+not need to touch any `configs/data_cfg/*.yaml` or `configs/eval_cfg/*.yaml`.
+
+```yaml
+# paths/paths.yaml (excerpt)
+COMMON_ROOT:    '/data/MOT_Datasets'                       # original datasets prefix
+DETECTIONS_ROOT: '${PROJECT_ROOT}/results_detected'        # detection results prefix
+
+# Two kinds of roots per dataset:
+ORIGIN_DATAROOT_SNMOT:     '${COMMON_ROOT}/SNMOT'           # ground-truth dataset
+DET_DATAROOT_SNMOT:        '${DETECTIONS_ROOT}/snmot'       # detection results
+```
+
+### Two root types
+
+| Prefix | Meaning | Referenced by |
+| :----- | :------ | :------------ |
+| `ORIGIN_DATAROOT_<DS>` | Original dataset (ground truth) | `data_cfg` `DATASET_ROOT`, `eval_cfg` `data_root` |
+| `DET_DATAROOT_<DS>` | Detection results root | `data_cfg` `RESULTS_DETECTED`, scripts `SAVE_DIR` / `DETECTED_FOLDER` |
+
+### How it works
+
+- Config files use `${KEY}` placeholders, e.g. `DATASET_ROOT: '${ORIGIN_DATAROOT_SNMOT}'`.
+  At load time `paths/path_resolver.py` expands them to concrete paths.
+
+- `DETECTIONS_ROOT` is kept **separate** from `COMMON_ROOT` on purpose: the project /
+  data disk may fill up, so you can point detections at another disk, e.g.
+  `DETECTIONS_ROOT: '/data2/results_detected'`.
+
+- Special placeholders always available:
+
+  - `${PROJECT_ROOT}` → repository root (override via env `PROJECT_ROOT`)
+  - `${COMMON_ROOT}` / `${DETECTIONS_ROOT}` → see `paths.yaml`
+
+- Any key can be overridden per-run with an environment variable of the same name, e.g.
+  to move just one dataset's detections to another disk:
+
+  ```bash
+  export DET_DATAROOT_DANCE=/data2/results_detected/dance
+  ```
+
+### Typical pipeline
+
+`detect.py` writes detections to `DET_DATAROOT_<DS>`, then `track.py` reads them back:
+
+```bash
+# detect.py  -> saves to ${DET_DATAROOT_DANCETRACK}/...
+python detect.py --dataset dancetrack-val
+
+# track.py   -> reads from ${DET_DATAROOT_DANCETRACK}/...
+python track.py --dataset dancetrack-val
+```
+
+Both commands above run with **no extra path arguments**: `detect.py` falls back to
+the `RESULTS_DETECTED` key (for its `--save_dir`) and `track.py` falls back to the
+same key (for its `--detected_folder`), so detections are written and read from the
+same location automatically.
+
+### Exception: detections shipped inside the dataset
+
+Some datasets (e.g. SoccerNet) already provide detections inside their own folder.
+Declare that once in the dataset's `data_cfg`:
+
+```yaml
+# configs/data_cfg/soccernet-test.yaml
+DATASET_ROOT:    '${ORIGIN_DATAROOT_SNMOT}'
+RESULTS_DETECTED: '${DET_DATAROOT_SNMOT}'     # set DET_DATAROOT_SNMOT in paths.yaml to the in-dataset path
+```
 
 <details open>
 <summary>Usage</summary>
