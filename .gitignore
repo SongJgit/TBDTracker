@@ -8,9 +8,9 @@ results_detected/*
 track_eval_output/*
 datasets/*
 
-
 *.mp4
 *.mkv
+*.pdf
 
 
 # Byte-compiled / optimized / DLL files

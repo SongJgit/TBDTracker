@@ -1,0 +1,63 @@
+# Centralized dataset root paths.
+# Change ONLY this file when moving to a new machine.
+#
+# Two kinds of roots per dataset:
+#   ORIGIN_DATAROOT_<DS>  -> original dataset (ground truth). Referenced by
+#                            data_cfg DATASET_ROOT and eval_cfg data_root.
+#   DET_DATAROOT_<DS>     -> detection results root. Referenced by detect.py
+#                            --save_dir (SAVE_DIR in scripts) and track.py
+#                            --detected_folder (DETECTED_FOLDER in scripts).
+#
+# Reference a path in other configs with the "${KEY}" placeholder, e.g.
+#   DATASET_ROOT: '${ORIGIN_DATAROOT_SNMOT}'
+#   RESULTS_DETECTED: '${DET_DATAROOT_DANCETRACK}'
+# Special placeholders always available: ${PROJECT_ROOT}, ${COMMON_ROOT}.
+# Any key can be overridden via an environment variable of the same name, e.g.
+#   export DET_DATAROOT_DANCE=/data2/results_detected/dance
+
+# Optional common prefix for original datasets. Change this on a new machine.
+COMMON_ROOT: '/data/MOT_Datasets'
+
+# Optional common prefix for detection results. Keep this SEPARATE from
+# COMMON_ROOT, because the project / data disk may fill up and you may want to
+# store detections on another disk, e.g.
+#   DETECTIONS_ROOT: '/data2/results_detected'
+DETECTIONS_ROOT: '${PROJECT_ROOT}/results_detected'
+
+# --- ORIGIN (ground-truth dataset roots) ---
+ORIGIN_DATAROOT_MOT17:        '${COMMON_ROOT}/MOT17'
+ORIGIN_DATAROOT_MOT17_HALF:   '${COMMON_ROOT}/MOT17-tr50-val50'
+ORIGIN_DATAROOT_MOT20_HALF:   '${COMMON_ROOT}/MOT20-tr50-val50'
+ORIGIN_DATAROOT_DANCETRACK:   '${COMMON_ROOT}/DanceTrack'
+ORIGIN_DATAROOT_SNMOT:        '${COMMON_ROOT}/SNMOT'
+ORIGIN_DATAROOT_MMUAV:        '${COMMON_ROOT}/MMUAV-50'
+ORIGIN_DATAROOT_MMUAV_ABLATION: '${COMMON_ROOT}/JiG_ablation'
+ORIGIN_DATAROOT_ANTIUAV:      '${COMMON_ROOT}/AntiUAV-MultiUAV-tr50-val50'
+ORIGIN_DATAROOT_SEMI:         '${COMMON_ROOT}/Semi20260128-tr50-val50'
+ORIGIN_DATAROOT_BISAI:        '${COMMON_ROOT}/bisai'
+ORIGIN_DATAROOT_VISDRONE:     '/data/VisDroneMOT/VisDroneTrack'
+
+# --- DET (detection result roots) ---
+# By default each dataset's detections live under DETECTIONS_ROOT/<ds>.
+# Change DETECTIONS_ROOT to move them to another disk, or override a single
+# dataset below, e.g. DET_DATAROOT_SNMOT: '${ORIGIN_DATAROOT_SNMOT}/detections'
+DET_DATAROOT_MOT17:        '${DETECTIONS_ROOT}/mot17'
+DET_DATAROOT_MOT17_HALF:   '${DETECTIONS_ROOT}/mot17_half'
+DET_DATAROOT_MOT20_HALF:   '${DETECTIONS_ROOT}/mot20_half'
+DET_DATAROOT_DANCETRACK:   '${DETECTIONS_ROOT}/dance'
+DET_DATAROOT_SNMOT:        '${COMMON_ROOT}/SNMOT' # SNMOT默认使用数据集自带的检测 
+DET_DATAROOT_MMUAV:        '${DETECTIONS_ROOT}/mmuav'
+DET_DATAROOT_MMUAV_ABLATION: '${DETECTIONS_ROOT}/mmuav_ablation'
+DET_DATAROOT_ANTIUAV:      '${DETECTIONS_ROOT}/antiuav'
+DET_DATAROOT_SEMI:         '${DETECTIONS_ROOT}/semi'
+DET_DATAROOT_BISAI:        '${DETECTIONS_ROOT}/bisai'
+DET_DATAROOT_VISDRONE:     '${DETECTIONS_ROOT}/visdrone'
+
+# --- Project-internal directories (config roots & result output roots) ---
+# These mirror the constants previously hardcoded in tracker/utils/__init__.py.
+# They can be overridden per-machine via the same environment-variable mechanism
+# (e.g. TRACKED_ROOT=/data2/results_tracked when the project disk is full).
+TRACKER_CFG_ROOT: '${PROJECT_ROOT}/configs/tracker_cfg'
+EVAL_CFG_ROOT: '${PROJECT_ROOT}/configs/eval_cfg'
+DATA_CFG_ROOT: '${PROJECT_ROOT}/configs/data_cfg'
+TRACKED_ROOT: '${PROJECT_ROOT}/results_tracked'

@@ -20,14 +20,14 @@ build-backend = "setuptools.build_meta"
 # Project settings -----------------------------------------------------------------------------------------------------
 [project]
 name = "TBDTracker"
-version = "0.1.0"
+dynamic = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.10"
 description = "A library for the tracking-by-detection paradigm."
 authors = [
     {name = "Jian Song", email = "songj9507@outlook.com"}
 ]
-keywords = ["deep-learning", "Kalman filter",  "Multi-object tracking", "ML", "DL", "AI", "KF" ]
+keywords = ["machine-learning", "deep-learning", "Kalman filter", "state estimation", "sensor fusion", "ML", "DL", "AI", "KF" ]
 
 
 
@@ -36,6 +36,7 @@ dependencies = [
     "numpy>=1.23.0,<=2.1.1",
     "matplotlib>=3.3.0",
     'pandas',
+    'scipy',
     'numpy',
     "torch>=1.10.0",
     "torch>=1.8.0,!=2.4.0; sys_platform == 'win32'", # Windows CPU errors w/ 2.4.0 https://github.com/ultralytics/ultralytics/issues/15049
@@ -48,10 +49,6 @@ dependencies = [
     'tabulate'
 
 ]
-
-# Tools settings -------------------------------------------------------------------------------------------------------
-[tool.setuptools]  # configuration specific to the `setuptools` build backend.
-packages = { find = { where = ["."], include = ["tracker", "tracker.*"] } }
 
 
 [tool.isort]
