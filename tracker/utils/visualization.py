@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 from mmengine.visualization import Visualizer
 
+
 def plot_img(img, frame_id, results, save_dir):
     """
     img: np.ndarray: (H, W, C)
@@ -22,10 +23,10 @@ def plot_img(img, frame_id, results, save_dir):
         img = img.squeeze(0)
 
     img_ = np.ascontiguousarray(np.copy(img))
-    
-    tlwhs, ids, clses = results[0], results[1], results[2]
 
-    for tlwh, id, cls in zip(tlwhs, ids, clses):
+    tlwhs, ids, clses, scores = results[0], results[1], results[2], results[3]
+
+    for tlwh, id, cls, score in zip(tlwhs, ids, clses, scores):
 
         # convert tlwh to tlbr
         tlbr = tuple([int(tlwh[0]), int(tlwh[1]), int(tlwh[0] + tlwh[2]), int(tlwh[1] + tlwh[3])])
@@ -35,18 +36,17 @@ def plot_img(img, frame_id, results, save_dir):
             tlbr[:2],
             tlbr[2:],
             get_color(id),
-            thickness=3,
+            thickness=1,
         )
         # note the id and cls
         # text = f'{int(cls)}_{id}'
-        text = f'{id}'
+        text = f'id:{id} cls:{int(cls)} conf:{score:.2f}'
         cv2.putText(img_,
-                    text, (tlbr[0]-2, tlbr[1]),
+                    text, (tlbr[0] - 2, tlbr[1]),
                     fontFace=cv2.FONT_HERSHEY_PLAIN,
-                    fontScale=2,
-                    
+                    fontScale=1,
                     color=(255, 164, 0),
-                    thickness=2)
+                    thickness=1)
 
     cv2.imwrite(filename=os.path.join(save_dir, f'{frame_id:05d}.jpg'), img=img_)
 
@@ -66,27 +66,32 @@ def plot_img_vis(img, frame_id, results, save_dir):
     img_ = np.ascontiguousarray(np.copy(img))[:, :, ::-1]
     vis = Visualizer(image=img_, fig_save_cfg=dict(frameon=False, dpi=300))
 
-    if len(results[1])!=0:
-        tlwhs, ids, clses = results[0], results[1], results[2]    
-        tlwhs = np.array(tlwhs) # [n, 4]
+    if len(results[1]) != 0:
+        tlwhs, ids, clses, scores = results[0], results[1], results[2], results[3]
+        tlwhs = np.array(tlwhs)  # [n, 4]
         tlbrs = np.copy(tlwhs)
-        tlbrs[:, [2,3]] = tlwhs[:, [2,3]] + tlwhs[:, [0,1]]
-        tlbrs[:, 2] = np.clip(tlbrs[:, 2], 0, img_.shape[1]-1)
-        tlbrs[:, 3] = np.clip(tlbrs[:, 3], 0, img_.shape[0]-1)
+        tlbrs[:, [2, 3]] = tlwhs[:, [2, 3]] + tlwhs[:, [0, 1]]
+        tlbrs[:, 2] = np.clip(tlbrs[:, 2], 0, img_.shape[1] - 1)
+        tlbrs[:, 3] = np.clip(tlbrs[:, 3], 0, img_.shape[0] - 1)
 
         ids = np.array(ids).flatten()
-        colors = np.vstack(get_color(ids)).T # [n,3]
+        colors = np.vstack(get_color(ids)).T  # [n,3]
+        texts = [f'ID:{id}, CLS:{int(cls)}, conf:{score:.2f}' for id, cls, score in zip(ids, clses, scores)]
 
         colors = [get_color(id) for id in ids]
         vis = Visualizer(image=img_, fig_save_cfg=dict(frameon=False, dpi=300))
-        vis.draw_bboxes(
-            bboxes = tlbrs, edge_colors=colors, line_widths=1
-        ).draw_texts(ids.tolist(), positions=tlbrs[:, [0,1]],vertical_alignments='bottom', font_families='Arial', font_sizes=8, colors=(255, 164, 0))
-    
+
+        vis.draw_bboxes(bboxes=tlbrs, edge_colors=colors, line_widths=1).draw_texts(texts,
+                                                                                    positions=tlbrs[:, [0, 1]],
+                                                                                    vertical_alignments='bottom',
+                                                                                    font_families='Arial',
+                                                                                    font_sizes=8,
+                                                                                    colors=(255, 164, 0))
+
     # img = vis.get_image()
     # cv2.imwrite('../forpaper/'+video_name+'/'+'{:08d}.png'.format(frame_id), img[:, :, ::-1])
-    vis.fig_save.savefig(os.path.join(save_dir, f'{frame_id:05d}.jpg'))
-    
+    # vis.fig_save.savefig(os.path.join(save_dir, f'{frame_id:05d}.jpg'))
+    vis.fig_save.savefig(os.path.join(save_dir, f'{frame_id}.jpg'))
 
 
 def save_video(save_path, images_path):

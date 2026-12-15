@@ -6,8 +6,10 @@ from copy import deepcopy
 class OCSORTKalman(BaseKalman):
     order_by_dim = False
 
-    def __init__(self, ):
+    def __init__(self, Q_xy_scaling: float = 0.01, Q_s_scaling: float = 0.0001):
 
+        self.Q_xy_scaling = Q_xy_scaling
+        self.Q_s_scaling = Q_s_scaling
         state_dim = 7  # [x, y, s, a, vx, vy, vs]  s: area
         observation_dim = 4
 
@@ -23,10 +25,11 @@ class OCSORTKalman(BaseKalman):
         self.kf.R[2:, 2:] *= 10  # [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 10, 0], [0, 0, 0, 10]]
         self.kf.P[4:, 4:] *= 1000
         self.kf.P *= 10
-        self.kf.Q[-1, -1] *= 0.01
-        self.kf.Q[4:, 4:] *= 0.01
+        self.kf.Q[4:6, 4:6] *= self.Q_xy_scaling
+        self.kf.Q[-1, -1] *= self.Q_s_scaling
 
         # keep all observations
+        self.last_measurement = None
         self.history_obs = []
         self.attr_saved = None
         self.observed = False
@@ -112,8 +115,7 @@ class OCSORTKalman(BaseKalman):
         if z is None:
             if self.observed:
                 self._freeze()
-                self.observed = False
-
+            self.observed = False
             self.kf.update(z)
 
             return

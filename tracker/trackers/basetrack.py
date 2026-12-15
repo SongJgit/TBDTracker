@@ -73,19 +73,18 @@ class BaseTrack(object):
 
     @property
     def xywh(self):
-        """Convert bounding box to format `(min x, min y, max x, max y)`, i.e.,
-        `(top left, bottom right)`."""
+        """Convert bounding box to format (center x, center y, width,
+        height)"""
         ret = self.tlwh.copy()
-        ret[:2] += ret[2:] / 2.0
+        ret[:2] += ret[2:4] / 2.0
         return ret
 
     @staticmethod
-    # @jit(nopython=True)
     def tlwh_to_xyah(tlwh):
         """Convert bounding box to format `(center x, center y, aspect ratio,
         height)`, where the aspect ratio is `width / height`."""
         ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
+        ret[:2] += ret[2:4] / 2
         ret[2] /= ret[3]
         return ret
 
@@ -94,7 +93,7 @@ class BaseTrack(object):
         """Convert bounding box to format `(center x, center y, width,
         height)`."""
         ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
+        ret[:2] += ret[2:4] / 2
         return ret
 
     @staticmethod
@@ -102,7 +101,7 @@ class BaseTrack(object):
         """Convert bounding box to format `(center x, center y, width,
         height)`."""
         ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
+        ret[:2] += ret[2:4] / 2
         ret[2] = tlwh[2] * tlwh[3]
         ret[3] = tlwh[2] / tlwh[3]
         return ret
@@ -114,7 +113,6 @@ class BaseTrack(object):
         return ret
 
     @staticmethod
-    # @jit(nopython=True)
     def tlwh_to_tlbr(tlwh):
         ret = np.asarray(tlwh).copy()
         ret[2:] += ret[:2]

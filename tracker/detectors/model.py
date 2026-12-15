@@ -1,4 +1,4 @@
-from loguru import logger
+from tracker.utils.logger_config import global_logger as logger
 import torch
 from typing import List, Any, Union
 import numpy as np
@@ -9,7 +9,7 @@ except Exception as e:
     logger.warning(e)
     logger.warning('Load TensorRT fail. If you want to convert model to TensorRT, please install the packages.')
 
-UL_MODELS = ['yolov8', 'yolov9', 'yolov10', 'yolo11', 'yolo12', 'rtdetr', 'sam']
+UL_MODELS = ['yolov8', 'yolov9', 'yolov10', 'yolo11', 'yolo12', 'yolo26', 'rtdetr', 'sam']
 YOLOX = ['yolox']
 
 DETECT_MODELS = UL_MODELS + YOLOX

@@ -15,20 +15,19 @@ from typing import Optional, Dict, Any
 
 class SparseTracker(BaseTracker):
 
-    def __init__(
-            self,
-            init_thresh: float = 0.75,
-            track_thresh_low: float = 0.1,
-            track_thresh_high: float = 0.7,
-            match_thresh: float = 0.85,
-            confirm_thresh: float = 0.7,
-            motion_format: Dict[str, Any] | str | None = 'sparse',
-            track_buffer: int = 60,
-            frame_rate: int = 30,
-            depth_levels_high: int = 1,
-            depth_levels_low: int = 12,
-            cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=4),
-    ) -> None:
+    def __init__(self,
+                 init_thresh: float = 0.75,
+                 track_thresh_low: float = 0.1,
+                 track_thresh_high: float = 0.7,
+                 match_thresh: float = 0.85,
+                 confirm_thresh: float = 0.7,
+                 motion_format: Dict[str, Any] | str | None = 'sparse',
+                 track_buffer: int = 60,
+                 frame_rate: int = 30,
+                 depth_levels_high: int = 1,
+                 depth_levels_low: int = 12,
+                 cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=4),
+                 **kwargs) -> None:
 
         super().__init__(
             init_thresh=init_thresh,

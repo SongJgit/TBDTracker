@@ -11,18 +11,17 @@ from typing import Optional, Dict, Any
 
 class OCSortTracker(BaseTracker):
 
-    def __init__(
-        self,
-        init_thresh: float = 0.6,
-        track_thresh_low: float = 0.1,
-        track_thresh_high: float = 0.6,
-        delta_t: float = 3,
-        reid_cfg: Optional[Dict[str, Any]] = None,
-        match_thresh: float = 0.3,
-        motion_format: Dict[str, Any] | str | None = 'ocsort',
-        track_buffer: int = 30,
-        frame_rate: int = 30,
-    ) -> None:
+    def __init__(self,
+                 init_thresh: float = 0.6,
+                 track_thresh_low: float = 0.1,
+                 track_thresh_high: float = 0.6,
+                 delta_t: float = 3,
+                 reid_cfg: Optional[Dict[str, Any]] = None,
+                 match_thresh: float = 0.3,
+                 motion_format: Dict[str, Any] | str | None = 'ocsort',
+                 track_buffer: int = 30,
+                 frame_rate: int = 30,
+                 **kwargs) -> None:
 
         super().__init__(
             init_thresh=init_thresh,
@@ -212,7 +211,7 @@ class OCSortTracker(BaseTracker):
             atlbrs=[t.last_observation[:4] for t in r_tracked_tracklets],  # parse bbox directly
             btlbrs=[d.tlbr for d in r_detections])
 
-        matches, u_track, u_detection = linear_assignment(dists, thresh=0.5)
+        matches, u_track, u_detection = linear_assignment(dists, thresh=1 - self.match_thresh)
 
         for itracked, idet in matches:
             track = r_tracked_tracklets[itracked]
@@ -227,6 +226,7 @@ class OCSortTracker(BaseTracker):
         # for tracks still failed, mark lost
         for it in u_track:
             track = r_tracked_tracklets[it]
+            track.update(None, None)
             if not track.state == TrackState.Lost:
                 track.mark_lost()
                 lost_tracklets.append(track)
@@ -235,14 +235,28 @@ class OCSortTracker(BaseTracker):
         dists = iou_distance(unconfirmed, detections)
 
         matches, u_unconfirmed, u_detection = linear_assignment(dists, thresh=0.7)
-
         for itracked, idet in matches:
             unconfirmed[itracked].update(detections[idet], self.frame_id)
             activated_tracklets.append(unconfirmed[itracked])
+
         for it in u_unconfirmed:
             track = unconfirmed[it]
             track.mark_removed()
             removed_tracklets.append(track)
+            # track.update(None, None)
+            # if not track.state == TrackState.Lost:
+            #     track.mark_lost()
+            #     lost_tracklets.append(track)
+
+        # for it in u_unconfirmed:
+        #     track = unconfirmed[it]
+        #     track.update(None, self.frame_id)
+        #     if self.frame_id - track.end_frame > self.max_time_lost:
+        #         track.mark_removed()
+        #         removed_tracklets.append(track)
+        #     else:
+        #         track.mark_lost()
+        #         lost_tracklets.append(track)
         """ Step 4: Init new tracklets"""
         for inew in u_detection:
             track = detections[inew]

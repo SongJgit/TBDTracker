@@ -10,17 +10,16 @@ from typing import Optional, Any, Dict
 
 class HybridSortTracker(BaseTracker):
 
-    def __init__(
-        self,
-        init_thresh: float = 0.6,
-        track_thresh_low: float = 0.1,
-        track_thresh_high: float = 0.12442660055370669,
-        delta_t: float = 5,
-        match_thresh: float = 0.3,
-        motion_format: Dict[str, Any] | str | None = 'hybridsort',
-        track_buffer: int = 30,
-        frame_rate: int = 30,
-    ) -> None:
+    def __init__(self,
+                 init_thresh: float = 0.6,
+                 track_thresh_low: float = 0.1,
+                 track_thresh_high: float = 0.12442660055370669,
+                 delta_t: float = 5,
+                 match_thresh: float = 0.3,
+                 motion_format: Dict[str, Any] | str | None = 'hybridsort',
+                 track_buffer: int = 30,
+                 frame_rate: int = 30,
+                 **kwargs) -> None:
         super().__init__(
             init_thresh=init_thresh,
             motion_format=motion_format,

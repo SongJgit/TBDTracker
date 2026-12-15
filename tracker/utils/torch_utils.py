@@ -3,7 +3,7 @@
 import os
 import random
 import numpy as np
-from loguru import logger
+from tracker.utils.logger_config import global_logger as logger
 
 import torch
 import torch.backends.cudnn as cudnn

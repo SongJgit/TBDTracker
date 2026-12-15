@@ -2,15 +2,17 @@ import cv2
 import numpy as np
 import copy
 import matplotlib.pyplot as plt
+from typing import Any, List
 """GMC Module"""
 
 
 class GMC:
 
-    def __init__(self, method='orb', downscale=2, verbose=None):
+    def __init__(self, method='orb', downscale=2, verbose=None, grayscale=True):
         super(GMC, self).__init__()
 
         self.method = method
+        self.grayscale = grayscale
         self.downscale = max(1, int(downscale))
 
         if self.method == 'orb':
@@ -108,7 +110,8 @@ class GMC:
 
         # Initialize
         height, width, _ = raw_frame.shape
-        frame = cv2.cvtColor(raw_frame, cv2.COLOR_BGR2GRAY)
+        if self.grayscale:
+            frame = cv2.cvtColor(raw_frame, cv2.COLOR_BGR2GRAY)
         H = np.eye(2, 3)
 
         # Downscale image (TODO: consider using pyramids)
@@ -144,6 +147,18 @@ class GMC:
 
             return H
 
+        # ==============================================
+        # 关键修复：判断描述子是否为空，为空直接跳过匹配
+        # ==============================================
+        if self.prevDescriptors is None or descriptors is None:
+            # 没有特征点，无法计算运动，直接返回单位矩阵（不补偿）
+            self.prevFrame = frame.copy()
+            return np.eye(3, dtype=np.float32)
+
+        if len(self.prevDescriptors) == 0 or len(descriptors) == 0:
+            self.prevFrame = frame.copy()
+            return np.eye(3, dtype=np.float32)
+
         # Match descriptors.
         knnMatches = self.matcher.knnMatch(self.prevDescriptors, descriptors, 2)
 
@@ -162,7 +177,11 @@ class GMC:
 
             return H
 
-        for m, n in knnMatches:
+        # for m, n in knnMatches:
+        for match_pair in knnMatches:
+            if len(match_pair) < 2:  # 关键：过滤不满足k=2的匹配
+                continue
+            m, n = match_pair  # 现在安全拆包
             if m.distance < 0.9 * n.distance:
                 prevKeyPointLocation = self.prevKeyPoints[m.queryIdx].pt
                 currKeyPointLocation = keypoints[m.trainIdx].pt
@@ -243,24 +262,100 @@ class GMC:
 
         return H
 
+    # @staticmethod
+    # def multi_gmc(stracks, H=np.eye(2, 3)):
+    #     """GMC module prediction.
+
+    #     :param stracks: List[Strack]
+    #     """
+    #     if len(stracks) > 0:
+    #         multi_mean = np.asarray([st.motion_model.kf.x.copy() for st in stracks])
+    #         multi_covariance = np.asarray([st.motion_model.kf.P for st in stracks])
+
+    #         R = H[:2, :2]
+    #         R8x8 = np.kron(np.eye(4, dtype=float), R)
+    #         t = H[:2, 2]
+
+    #         for i, (mean, cov) in enumerate(zip(multi_mean, multi_covariance)):
+    #             mean = R8x8.dot(mean)
+    #             mean[:2] += t
+    #             cov = R8x8.dot(cov).dot(R8x8.transpose())
+
+    #             stracks[i].motion_model.kf.x = mean
+    #             stracks[i].motion_model.kf.P = cov
+
     @staticmethod
-    def multi_gmc(stracks, H=np.eye(2, 3)):
-        """GMC module prediction.
+    def multi_gmc(stracks: List[Any], H: np.ndarray = np.eye(2, 3)) -> None:
+        """GMC module prediction. Only for xywh.
 
-        :param stracks: List[Strack]
+        order_by_dim: State order.
+        If False, then `x` is ordered as
+            [cx, cy, w, h, vx, vy, vw, vh].T
+        else `x` is ordered as [cx, vx, cy, vy, w, vw, h, vh].T. Defaults to False.
+
+        Args:
+            stracks (List[Any]): _description_
+            H (np.ndarray, optional): _description_. Defaults to np.eye(2, 3).
         """
+
         if len(stracks) > 0:
-            multi_mean = np.asarray([st.kalman_filter.kf.x.copy() for st in stracks])
-            multi_covariance = np.asarray([st.kalman_filter.kf.P for st in stracks])
+            multi_mean = []
+            multi_covariance = []
+            for st in stracks:
+                x = st.motion_model.kf.x
+                P = st.motion_model.kf.P
+                multi_mean.append(x.copy())
+                multi_covariance.append(P)
+            multi_mean = np.array(multi_mean)
+            multi_covariance = np.array(multi_covariance)
+            state_dim = multi_mean.shape[1]
 
-            R = H[:2, :2]
-            R8x8 = np.kron(np.eye(4, dtype=float), R)
-            t = H[:2, 2]
+            order_by_dim = stracks[0].motion_model.order_by_dim
+            if order_by_dim:
+                # For [cx, vx, cy, vy, w, vw, h, vh].T or [cx, vx, ax, cy, vy, ay, ...].T
+                a, b, tx = H[0]  # x-axis: a*x + b*y
+                c, d, ty = H[1]  # y-axis: c*x + d*y
+                Rmat = np.zeros((state_dim, state_dim), dtype=np.float64)
 
-            for i, (mean, cov) in enumerate(zip(multi_mean, multi_covariance)):
-                mean = R8x8.dot(mean)
-                mean[:2] += t
-                cov = R8x8.dot(cov).dot(R8x8.transpose())
+                if state_dim == 8:
+                    # [cx, vx, cy, vy, w, vw, h, vh].T
+                    idx_x_group = [0, 1, 4, 5]  # x-axis (cx/vx/w/vw)
+                    idx_y_group = [2, 3, 6, 7]  # y-axis(cy/vy/h/vh)
+                    cross_map = [2, 3, 6, 7]
+                    Rmat[idx_x_group, idx_x_group] = a
+                    Rmat[idx_x_group, cross_map] = b
+                    Rmat[idx_y_group, idx_x_group] = c
+                    Rmat[idx_y_group, idx_y_group] = d
 
-                stracks[i].kalman_filter.kf.x = mean
-                stracks[i].kalman_filter.kf.P = cov
+                    multi_mean = multi_mean @ Rmat.T
+                    multi_mean[:, 0] += tx  # cx += tx
+                    multi_mean[:, 2] += ty  # cy += ty
+                elif state_dim == 12:
+                    # [cx, vx, ax, cy, vy, ay, w, vw, aw, h, vh, ah].T
+                    idx_x_group = [0, 1, 2, 6, 7, 8]  # x-axis (cx/vx/ax/w/vw/aw)
+                    idx_y_group = [3, 4, 5, 9, 10, 11]  # y-axis (cy/vy/ay/h/vh/ah)
+                    cross_map = [3, 4, 5, 9, 10, 11]
+                    Rmat[idx_x_group, idx_x_group] = a
+                    Rmat[idx_x_group, cross_map] = b
+                    Rmat[idx_y_group, idx_x_group] = c
+                    Rmat[idx_y_group, idx_y_group] = d
+                    multi_mean = multi_mean @ Rmat.T
+                    multi_mean[:, 0] += tx  # cx += tx
+                    multi_mean[:, 3] += ty  # cy += ty
+
+            else:
+                # For [cx, cy, w, h, cx', cy', vw, vh].T
+                R_2x2 = H[:2, :2]
+                t_2d = H[:2, 2]
+                Rmat = np.kron(np.eye(4, dtype=np.float64), R_2x2)
+                multi_mean = multi_mean @ Rmat.T
+                multi_mean[:, :2] += t_2d
+
+            # Forced positive definite after covariance transformation (symmetric + small epsilon correction)
+            multi_covariance = Rmat @ multi_covariance @ Rmat.T
+            multi_covariance = (multi_covariance + np.transpose(multi_covariance, (0, 2, 1))) / 2  # symmetric
+            multi_covariance += np.eye(state_dim, dtype=np.float64) * 1e-6  # + small epsilon correction
+
+            for i, st in enumerate(stracks):
+                st.motion_model.kf.x = multi_mean[i]
+                st.motion_model.kf.P = multi_covariance[i]

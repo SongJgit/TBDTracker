@@ -12,7 +12,7 @@ from .basetracker import BaseTracker
 
 class UCMCTracker(BaseTracker):
 
-    def __init__(self, args, frame_rate=30):
+    def __init__(self, args, frame_rate=30, **kwargs):
 
         super().__init__(args, frame_rate=frame_rate)
 

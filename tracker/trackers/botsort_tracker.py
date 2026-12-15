@@ -22,20 +22,19 @@ from .basetracker import BaseTracker
 
 class BotTracker(BaseTracker):
 
-    def __init__(
-            self,
-            init_thresh: float = 0.7,
-            track_thresh_high: float = 0.6,
-            track_thresh_low: float = 0.1,
-            match_thresh: float = 0.8,
-            proximity_thresh: float = 0.5,
-            fuse_detection_score: bool = False,
-            reid_cfg: Optional[Dict[str, Any]] = None,
-            motion_format: Dict[str, Any] | str | None = 'botsort',
-            track_buffer: int = 30,
-            frame_rate: int = 30,
-            cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=4),
-    ) -> None:
+    def __init__(self,
+                 init_thresh: float = 0.7,
+                 track_thresh_high: float = 0.6,
+                 track_thresh_low: float = 0.1,
+                 match_thresh: float = 0.8,
+                 proximity_thresh: float = 0.5,
+                 fuse_detection_score: bool = False,
+                 reid_cfg: Optional[Dict[str, Any]] = None,
+                 motion_format: Dict[str, Any] | str | None = 'botsort',
+                 track_buffer: int = 30,
+                 frame_rate: int = 30,
+                 cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=4),
+                 **kwargs) -> None:
 
         super().__init__(
             init_thresh=init_thresh,

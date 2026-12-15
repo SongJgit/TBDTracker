@@ -14,7 +14,9 @@ from .motion_models.strongsort_kalman import NSAKalman
 from .motion_models.ucmctrack_kalman import UCMCKalman
 from .motion_models.hybridsort_kalman import HybridSORTKalman
 from .motion_models.tracktrack_kalman import TrackTrackKalman
-from .motion_models.base_lakf import BaseLAKF
+from .motion_models.base_knet import BaseKNet
+from .motion_models.batched_knet import BatchedKNet
+
 
 @dataclass
 class MotionModelConfig:
@@ -33,7 +35,8 @@ MOTION_CONFIGS = {
     'tracktrack': MotionModelConfig(TrackTrackKalman, 'xywh'),
     'hybridsort': MotionModelConfig(HybridSORTKalman, 'xysca'),
     'improassoc': MotionModelConfig(BotKalman, 'xywh'),
-    'knet': MotionModelConfig(BaseLAKF, 'xywh'), }
+    'knet': MotionModelConfig(BaseKNet, 'xywh'),
+    'knet_batched': MotionModelConfig(BatchedKNet, 'xywh'), }
 
 
 class Tracklet(BaseTrack):
@@ -53,7 +56,7 @@ class Tracklet(BaseTrack):
 
     def _init_motion_model(self, motion: str = 'byte', img_size=None):
 
-        self.is_hybridsort_kalman = motion == 'hybridsort'
+        self.is_hybridsort_kalman = 'hybridsort' in motion
         try:
             if isinstance(motion, str):
                 self.motion_config = MOTION_CONFIGS[motion]
@@ -61,8 +64,10 @@ class Tracklet(BaseTrack):
             elif isinstance(motion, dict):
                 # for KNet model
                 self.motion_config = MOTION_CONFIGS[motion['type']]
+                extra = {'bank': motion['bank']} if motion.get('bank') is not None else {}
                 self.motion_model = self.motion_config.model_class(img_size=img_size,
-                                                                   motion_model=motion['motion_model'])
+                                                                   motion_model=motion['motion_model'],
+                                                                   **extra)
 
         except Exception as e:
             raise ValueError(f'Unknown motion model {motion}, please select from {list(MOTION_CONFIGS.keys())} and {e}')
@@ -136,23 +141,7 @@ class Tracklet(BaseTrack):
         ret = x[:4].copy()
         ret[2] = np.sqrt(x[2] * x[3])
         ret[3] = x[2] / ret[2]
-
         ret[:2] -= ret[2:] / 2
-        return ret
-
-    def partxywh_to_tlwh(self, ):
-        # [cx, cx', cx'', cy, cy', cy'', w, w', w'', h, h', h'']
-        x = self.motion_model.kf.x
-        ret = x[[0, 3, 6, 9]].copy()
-        ret[:2] -= ret[2:] / 2
-        return ret
-
-    @staticmethod
-    def tlwh_to_partxywh(tlwh):
-        """Convert bounding box to format `(center x, center y, width,
-        height)`."""
-        ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
         return ret
 
     def cvca_to_tlwh(self):
@@ -162,36 +151,6 @@ class Tracklet(BaseTrack):
         ret[:2] -= ret[2:] / 2
         return ret
 
-    @staticmethod
-    def tlwh_to_cvca(tlwh):
-        """Convert bounding box to format `(center x, center y, width,
-        height)`."""
-        ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
-        return ret
-
-    def stca_to_tlwh(self):
-        return self.cvca_to_tlwh()
-
-    @staticmethod
-    def tlwh_to_stca(tlwh):
-        """Convert bounding box to format `(center x, center y, width,
-        height)`."""
-        ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
-        return ret
-
-    def stcvca_to_tlwh(self):
-        return self.cvca_to_tlwh()
-
-    @staticmethod
-    def tlwh_to_stcvca(tlwh):
-        """Convert bounding box to format `(center x, center y, width,
-        height)`."""
-        ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
-        return ret
-
     def stcv_to_tlwh(self):
         # [cx, cx', cy, cy', w, w', h, h']
         x = self.motion_model.kf.x
@@ -199,13 +158,19 @@ class Tracklet(BaseTrack):
         ret[:2] -= ret[2:] / 2
         return ret
 
-    @staticmethod
-    def tlwh_to_stcv(tlwh):
-        """Convert bounding box to format `(center x, center y, width,
-        height)`."""
-        ret = np.asarray(tlwh).copy()
-        ret[:2] += ret[2:] / 2
-        return ret
+    # [cx, cx', cx'', cy, cy', cy'', w, w', w'', h, h', h''] -> tlwh
+    stca_to_tlwh = cvca_to_tlwh
+    # [cx, cx', cx'', cy, cy', cy'', w, w', w'', h, h', h''] -> tlwh
+    stcvca_to_tlwh = cvca_to_tlwh
+    tlwh_to_cvca = staticmethod(BaseTrack.tlwh_to_xywh)
+    tlwh_to_stca = staticmethod(BaseTrack.tlwh_to_xywh)
+    tlwh_to_stcvca = staticmethod(BaseTrack.tlwh_to_xywh)
+    tlwh_to_stcv = staticmethod(BaseTrack.tlwh_to_xywh)
+
+    # [cx, cx', cx'', cy, cy', cy'', w, w', w'', h, h', h'', c, c', c''] -> tlwh
+    caxywhc_to_tlwh = cvca_to_tlwh
+
+    tlwh_to_caxywhc = staticmethod(BaseTrack.tlwh_to_xywh)
 
 
 class Tracklet_w_reid(Tracklet):
@@ -348,41 +313,43 @@ class Tracklet_w_velocity(Tracklet):
         self.time_since_update += 1
 
     def update(self, new_track, frame_id):
-        self.frame_id = frame_id
+        if new_track is not None:
+            self.frame_id = frame_id
+            new_tlwh = new_track.tlwh
+            self.score = new_track.score
 
-        new_tlwh = new_track.tlwh
-        self.score = new_track.score
+            self.motion_model.update(self.convert_func(new_tlwh))
 
-        self.motion_model.update(self.convert_func(new_tlwh))
+            self.state = TrackState.Tracked
+            self.is_activated = True
+            self.time_since_update = 0
 
-        self.state = TrackState.Tracked
-        self.is_activated = True
-        self.time_since_update = 0
+            # update velocity and history buffer
+            new_tlbr = self.tlwh_to_tlbr(new_tlwh)
 
-        # update velocity and history buffer
-        new_tlbr = self.tlwh_to_tlbr(new_tlwh)
+            if self.last_observation.sum() >= 0:  # exists previous observation
+                previous_box = None
+                for dt in range(self.delta_t, 0, -1):  # from old to new
+                    if self.age - dt in self.observations:
+                        previous_box = self.observations[self.age - dt]
+                        break
+                if previous_box is None:
+                    previous_box = self.last_observation
+                """
+                    Estimate the track speed direction with observations \Delta t steps away
+                """
+                self.velocity = self.speed_direction(previous_box, new_tlbr)
 
-        if self.last_observation.sum() >= 0:  # exists previous observation
-            previous_box = None
-            for dt in range(self.delta_t, 0, -1):  # from old to new
-                if self.age - dt in self.observations:
-                    previous_box = self.observations[self.age - dt]
-                    break
-            if previous_box is None:
-                previous_box = self.last_observation
-            """
-                Estimate the track speed direction with observations \Delta t steps away
-            """
-            self.velocity = self.speed_direction(previous_box, new_tlbr)
+            new_observation = np.r_[new_tlbr, new_track.score]
+            self.last_observation = new_observation
+            self.observations[self.age] = new_observation
+            self.history_observations.append(new_observation)
 
-        new_observation = np.r_[new_tlbr, new_track.score]
-        self.last_observation = new_observation
-        self.observations[self.age] = new_observation
-        self.history_observations.append(new_observation)
-
-        # update reid features
-        if self.curr_feat is not None:
-            self.update_features(self.curr_feat, alpha=new_track.dynamic_alpha)
+            # update reid features
+            if self.curr_feat is not None:
+                self.update_features(self.curr_feat, alpha=new_track.dynamic_alpha)
+        else:
+            self.motion_model.update(None)
 
 
 class Tracklet_w_velocity_four_corner(Tracklet):
@@ -593,7 +560,14 @@ class Tracklet_w_velocity_four_corner(Tracklet):
     @property
     def kalman_score(self, ):
         # return kalman-predicted score
-        return np.clip(self.motion_model.kf.x[3], self.score_thresh, 1.0)
+
+        if self.motion_model.order_by_dim:
+
+            # [x, x', x'', y, y', y'', w, w', w'', h, h', h'', c, c', c'']
+            return np.clip(self.motion_model.kf.x[12], self.score_thresh, 1.0)
+        else:
+            # xysca, score.index = 3
+            return np.clip(self.motion_model.kf.x[3], self.score_thresh, 1.0)
 
     def xysca_to_tlwh(self, ):
         # used in @property tlwh()

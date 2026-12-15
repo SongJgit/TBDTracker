@@ -44,13 +44,26 @@ class TestDataset(Dataset):
         self.img_size = img_size
         self.split = split
 
-        self.seq_path = osp.join(self.data_root, 'images', self.split, self.seq_name)
-        self.imgs_in_seq = sorted(os.listdir(self.seq_path))
+        try:
+            self.seq_path = osp.join(self.data_root, 'images', self.split, self.seq_name)
+            self.imgs_in_seq = sorted(os.listdir(self.seq_path))
+        except FileNotFoundError:
+            self.seq_path = osp.join(self.data_root, self.split, self.seq_name, 'img1')
+            self.imgs_in_seq = sorted(os.listdir(self.seq_path))
 
         if det_folder is not None:
             self.det_folder = det_folder
-            self.det_folder_seq_path = osp.join(self.det_folder, self.seq_name)
-            self.dets = np.loadtxt(osp.join(self.det_folder_seq_path, 'det', 'det.txt'), delimiter=',')
+            self.det_folder_seq_path = osp.join(self.det_folder, self.split, self.seq_name)
+            det_path = osp.join(self.det_folder_seq_path, 'det', 'det.txt')
+            if osp.exists(det_path) and osp.getsize(det_path) > 0:
+                self.dets = np.loadtxt(det_path, delimiter=',')
+            else:
+                print(f'{det_path} not found or empty, use empty dets')
+                self.dets = np.empty((0, 7))
+
+            if self.dets.ndim == 1:
+                # 有时候只有一行
+                self.dets = self.dets.reshape(1, -1)
 
         self.legacy = legacy_yolox
 
@@ -68,6 +81,7 @@ class TestDataset(Dataset):
     def _getitem_yolox(self, idx):
 
         img = cv2.imread(osp.join(self.seq_path, self.imgs_in_seq[idx]))
+        image_name = self.imgs_in_seq[idx].split('.')[0]
         img_resized, _ = self._preprocess_yolox(
             img,
             self.img_size,
@@ -78,15 +92,18 @@ class TestDataset(Dataset):
             img_resized -= np.array([0.485, 0.456, 0.406]).reshape(3, 1, 1)
             img_resized /= np.array([0.229, 0.224, 0.225]).reshape(3, 1, 1)
 
-        return torch.from_numpy(img), torch.from_numpy(img_resized), {}
+        return torch.from_numpy(img), torch.from_numpy(img_resized), {'img_name': image_name}
 
     def _getitem_ul_yolo(self, idx):
         img = cv2.imread(osp.join(self.seq_path, self.imgs_in_seq[idx]))  # (h, w, c)
 
-        return torch.from_numpy(img), torch.from_numpy(img), {}
+        image_name = self.imgs_in_seq[idx].split('.')[0]
+
+        return torch.from_numpy(img), torch.from_numpy(img), {'img_name': image_name}
 
     def _getitem_from_det(self, idx):
         img = cv2.imread(osp.join(self.seq_path, self.imgs_in_seq[idx]))  # (h, w, c)
+        image_name = self.imgs_in_seq[idx].split('.')[0]
 
         if self.dets.shape[1] > 10:
             # has class
@@ -95,7 +112,10 @@ class TestDataset(Dataset):
             tlwhc = self.dets[self.dets[:, 0] == idx + 1][:, 2:7]
             classes = np.ones(tlwhc.shape[0]).reshape(-1, 1)  # default to 1
             tlwhcc = np.hstack((tlwhc, classes))
-        info = dict(dets=tlwhcc)  # tlwh
+        # if tlwhcc.shape[0] == 0:
+        #     # 这一帧没有任何检测结果，用 -1 填充一行 (tlwh + conf + class)
+        #     tlwhcc = np.full((1, tlwhcc.shape[1]), -1.0)
+        info = dict(dets=tlwhcc, img_name=image_name)  # tlwh
         return torch.from_numpy(img), torch.from_numpy(img), info
 
     def _preprocess_yolox(self, img, size, swap=(2, 0, 1)):

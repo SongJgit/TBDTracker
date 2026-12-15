@@ -10,15 +10,14 @@ from typing import Optional, Any, Dict
 
 class SortTracker(BaseTracker):
 
-    def __init__(
-        self,
-        init_thresh: float = 0.6,
-        track_thresh: float = 0.5,
-        match_thresh: float = 0.7,
-        motion_format: Dict[str, Any] | str | None = 'sort',
-        track_buffer: int = 30,
-        frame_rate: int = 30,
-    ) -> None:
+    def __init__(self,
+                 init_thresh: float = 0.6,
+                 track_thresh: float = 0.5,
+                 match_thresh: float = 0.7,
+                 motion_format: Dict[str, Any] | str | None = 'sort',
+                 track_buffer: int = 30,
+                 frame_rate: int = 30,
+                 **kwargs) -> None:
 
         super().__init__(
             init_thresh=init_thresh,

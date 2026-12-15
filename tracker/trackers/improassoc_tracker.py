@@ -18,22 +18,21 @@ from .basetracker import BaseTracker
 
 class ImproAssocTracker(BaseTracker):
 
-    def __init__(
-            self,
-            init_thresh: float = 0.5,
-            track_thresh_low: float = 0.1,
-            track_thresh_high: float = 0.5,
-            match_thresh: float = 0.65,
-            second_match_thresh: float = 0.19,
-            lambda_: float = 0.05,
-            proximity_thresh: float = 0.1,
-            overlap_thresh: float = 0.55,
-            reid_cfg: Optional[Dict[str, Any]] = None,
-            motion_format: Dict[str, Any] | str | None = 'improassoc',
-            track_buffer: int = 35,
-            cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=2),
-            frame_rate: int = 30,
-    ):
+    def __init__(self,
+                 init_thresh: float = 0.5,
+                 track_thresh_low: float = 0.1,
+                 track_thresh_high: float = 0.5,
+                 match_thresh: float = 0.65,
+                 second_match_thresh: float = 0.19,
+                 lambda_: float = 0.05,
+                 proximity_thresh: float = 0.1,
+                 overlap_thresh: float = 0.55,
+                 reid_cfg: Optional[Dict[str, Any]] = None,
+                 motion_format: Dict[str, Any] | str | None = 'improassoc',
+                 track_buffer: int = 35,
+                 cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=2),
+                 frame_rate: int = 30,
+                 **kwargs):
 
         super().__init__(
             init_thresh=init_thresh,

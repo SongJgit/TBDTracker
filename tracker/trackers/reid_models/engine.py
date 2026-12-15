@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 
 from collections import OrderedDict
-from loguru import logger
+from tracker.utils.logger_config import global_logger as logger
 
 import cv2
 import numpy as np

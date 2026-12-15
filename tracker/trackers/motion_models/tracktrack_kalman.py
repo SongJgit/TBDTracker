@@ -1,6 +1,7 @@
 from numpy.core.multiarray import zeros as zeros
 from .botsort_kalman import BotKalman
 import numpy as np
+import cv2
 
 
 class TrackTrackKalman(BotKalman):

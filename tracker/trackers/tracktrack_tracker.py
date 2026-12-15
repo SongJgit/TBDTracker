@@ -2,17 +2,15 @@
 
 import numpy as np
 import torch
-from torchvision.ops import nms, batched_nms
-
-import cv2
-import torchvision.transforms as T
+from torchvision.ops import batched_nms
+from typing import Optional, Dict, Any
 
 from .basetrack import BaseTrack, TrackState
 from .tracklet import Tracklet_w_velocity_four_corner
 from .matching import iterative_assignment, iou_distance
 
 # for reid
-from .reid_models.engine import load_reid_model, crop_and_resize, select_device
+from .reid_models.engine import load_reid_model
 
 from .camera_motion_compensation.cmc import GMC
 
@@ -22,26 +20,50 @@ from .basetracker import BaseTracker
 
 class TrackTrackTracker(BaseTracker):
 
-    def __init__(self, args, frame_rate=30):
+    def __init__(
+            self,
+            init_thresh: float = 0.6,
+            track_thresh_low: float = 0.1,
+            track_thresh_high: float = 0.7,
+            tail_thresh: float = 0.55,
+            delta_t: float = 3,
+            reid_cfg: Optional[Dict[str, Any]] = None,
+            match_thresh: float = 0.8,
+            penalty_p: float = 0.2,
+            penalty_q: float = 0.4,
+            reduce_step: float = 0.05,
+            motion_format: Dict[str, Any] | str | None = 'tracktrack',
+            track_buffer: int = 30,
+            frame_rate: int = 30,
+            cmc_cfg: Optional[Dict[str, Any]] = dict(cmc_method='orb', downscale=2),
+    ) -> None:
 
-        super().__init__(args, frame_rate=frame_rate)
+        super().__init__(
+            init_thresh=init_thresh,
+            motion_format=motion_format,
+            track_buffer=track_buffer,
+            frame_rate=frame_rate,
+        )
 
-        self.with_reid = args.reid
+        self.delta_t = delta_t
+        self.track_thresh_high = track_thresh_high
+        self.track_thresh_low = track_thresh_low
+        self.match_thresh = match_thresh
+        self.penalty_p = penalty_p
+        self.penalty_q = penalty_q
+        self.reduce_step = reduce_step
+        self.tail_thresh = tail_thresh
 
-        self.reid_model = None
-        if self.with_reid:
-            self.reid_model = load_reid_model(args.reid_model,
-                                              args.reid_model_path,
-                                              device=args.device,
-                                              trt=args.trt,
-                                              crop_size=args.reid_crop_size)
+        self.reid_cfg = reid_cfg
+        if self.reid_cfg is not None:
+            self.reid_model = load_reid_model(self.reid_cfg.reid_model,
+                                              self.reid_cfg.model_path,
+                                              device=self.reid_cfg.device,
+                                              trt=self.reid_cfg.trt,
+                                              crop_size=self.reid_cfg.crop_size)
             self.reid_model.eval()
 
-        # camera motion compensation module
-        self.gmc = GMC(method=args.cmc_method, downscale=2, verbose=None)
-
-        self.delta_t = 3  # observations backtrack depth
-
+        self.gmc = GMC(method=cmc_cfg.cmc_method, downscale=cmc_cfg.downscale, verbose=None)
         # once init, clear all trackid count to avoid large id
         BaseTrack.clear_count()
 
@@ -85,13 +107,13 @@ class TrackTrackTracker(BaseTracker):
 
     def track_aware_initialization(self, new_dets, tracklets_not_removed):
 
-        iou_matrix = 1. - iou_distance(tracklets_not_removed + new_dets, tracklets_not_removed + new_dets)
+        iou_matrix = 1 - iou_distance(tracklets_not_removed + new_dets, tracklets_not_removed + new_dets)
         scores = np.array([d.score for d in new_dets])
 
         allow_indices = self._track_aware_nms(iou_matrix,
                                               scores,
                                               len(tracklets_not_removed),
-                                              nms_thresh=0.55,
+                                              nms_thresh=self.tail_thresh,
                                               score_thresh=self.init_thresh)
 
         return allow_indices
@@ -142,9 +164,9 @@ class TrackTrackTracker(BaseTracker):
         bboxes = output_results[:, :4]
         categories = output_results[:, -1]
 
-        remain_inds = scores > self.args.conf_thresh
-        inds_low = scores > self.args.conf_thresh_low
-        inds_high = scores < self.args.conf_thresh
+        remain_inds = scores > self.track_thresh_high
+        inds_low = scores > self.track_thresh_low
+        inds_high = scores < self.track_thresh_high
 
         inds_second = np.logical_and(inds_low, inds_high)
         dets_second = bboxes[inds_second]
@@ -161,26 +183,34 @@ class TrackTrackTracker(BaseTracker):
         bboxes_delete = output_results_delete[:, :4]
         categories_delete = output_results_delete[:, -1]
 
-        remain_inds = scores_delete > self.args.conf_thresh
+        remain_inds = scores_delete > self.track_thresh_high
 
         dets_delete = bboxes_delete[remain_inds]
         scores_delete = scores_delete[remain_inds]
         cates_delete = categories_delete[remain_inds]
         """Step 1: Extract reid features for all detections"""
-        if self.with_reid:
-            features_keep = self.get_feature(tlwhs=dets[:, :4], ori_img=ori_img, crop_size=self.args.reid_crop_size)
+        if self.reid_cfg is not None:
+            features_keep = self.get_feature(tlwhs=dets[:, :4], ori_img=ori_img, crop_size=self.reid_cfg.crop_size)
             features_second = self.get_feature(tlwhs=dets_second[:, :4],
                                                ori_img=ori_img,
-                                               crop_size=self.args.reid_crop_size)
+                                               crop_size=self.reid_cfg.crop_size)
             features_delete = self.get_feature(tlwhs=dets_delete[:, :4],
                                                ori_img=ori_img,
-                                               crop_size=self.args.reid_crop_size)
+                                               crop_size=self.reid_cfg.crop_size)
+        height = ori_img.shape[0]
+        width = ori_img.shape[1]
 
         # initialize all detections
         if len(dets) > 0:
-            if self.with_reid:
+            if self.reid_cfg is not None:
                 detections = [
-                    Tracklet_w_velocity_four_corner(tlwh, s, cate, motion=self.motion, feat=feat, enable_state_new=True)
+                    Tracklet_w_velocity_four_corner(tlwh,
+                                                    s,
+                                                    cate,
+                                                    motion=self.motion,
+                                                    feat=feat,
+                                                    enable_state_new=True,
+                                                    img_size=[height, width])
                     for (tlwh, s, cate, feat) in zip(dets, scores_keep, cates, features_keep)]
             else:
                 detections = [
@@ -190,25 +220,47 @@ class TrackTrackTracker(BaseTracker):
             detections = []
 
         if len(dets_second) > 0:
-            if self.with_reid:
+            if self.reid_cfg is not None:
                 detections_second = [
-                    Tracklet_w_velocity_four_corner(tlwh, s, cate, motion=self.motion, feat=feat, enable_state_new=True)
+                    Tracklet_w_velocity_four_corner(tlwh,
+                                                    s,
+                                                    cate,
+                                                    motion=self.motion,
+                                                    feat=feat,
+                                                    enable_state_new=True,
+                                                    img_size=[height, width])
                     for (tlwh, s, cate, feat) in zip(dets_second, scores_second, cates_second, features_second)]
             else:
                 detections_second = [
-                    Tracklet_w_velocity_four_corner(tlwh, s, cate, motion=self.motion, enable_state_new=True)
+                    Tracklet_w_velocity_four_corner(tlwh,
+                                                    s,
+                                                    cate,
+                                                    motion=self.motion,
+                                                    enable_state_new=True,
+                                                    img_size=[height, width])
                     for (tlwh, s, cate) in zip(dets_second, scores_second, cates_second)]
         else:
             detections_second = []
 
         if len(dets_delete) > 0:
-            if self.with_reid:
+            if self.reid_cfg is not None:
                 detections_delete = [
-                    Tracklet_w_velocity_four_corner(tlwh, s, cate, motion=self.motion, feat=feat, enable_state_new=True)
+                    Tracklet_w_velocity_four_corner(tlwh,
+                                                    s,
+                                                    cate,
+                                                    motion=self.motion,
+                                                    feat=feat,
+                                                    enable_state_new=True,
+                                                    img_size=[height, width])
                     for (tlwh, s, cate, feat) in zip(dets_delete, scores_delete, cates_delete, features_delete)]
             else:
                 detections_delete = [
-                    Tracklet_w_velocity_four_corner(tlwh, s, cate, motion=self.motion, enable_state_new=True)
+                    Tracklet_w_velocity_four_corner(tlwh,
+                                                    s,
+                                                    cate,
+                                                    motion=self.motion,
+                                                    enable_state_new=True,
+                                                    img_size=[height, width])
                     for (tlwh, s, cate) in zip(dets_delete, scores_delete, cates_delete)]
         else:
             detections_delete = []
@@ -232,9 +284,11 @@ class TrackTrackTracker(BaseTracker):
             tracklet.predict()
 
         # Camera motion compensation
-        warp = self.gmc.apply(ori_img, dets)
-        self.gmc.multi_gmc(tracklet_tracked_and_lost, warp)
-        self.gmc.multi_gmc(tracklet_new, warp)
+        if not isinstance(self.motion, dict):
+            # KNet don't need camera motion compensation
+            warp = self.gmc.apply(ori_img, dets)
+            self.gmc.multi_gmc(tracklet_tracked_and_lost, warp)
+            self.gmc.multi_gmc(tracklet_new, warp)
 
         # Associate
         detections_all = detections + detections_second + detections_delete
@@ -246,11 +300,11 @@ class TrackTrackTracker(BaseTracker):
             velocities=velocities,
             previous_obs=k_observations,
             # default setting in TrackTrack
-            match_thresh=0.8,
-            penalty_p=0.2,
-            penalty_q=0.4,
-            reduce_step=0.05,
-            with_reid=self.with_reid)
+            match_thresh=self.match_thresh,
+            penalty_p=self.penalty_p,
+            penalty_q=self.penalty_q,
+            reduce_step=self.reduce_step,
+            with_reid=True if self.reid_cfg is not None else False)
 
         # update matched tracklets
         for itracked, idet in matches:
@@ -288,11 +342,11 @@ class TrackTrackTracker(BaseTracker):
             velocities=velocities,
             previous_obs=k_observations,
             # default setting in TrackTrack
-            match_thresh=0.8,
-            penalty_p=0.2,
-            penalty_q=0.4,
-            reduce_step=0.05,
-            with_reid=self.with_reid)
+            match_thresh=self.match_thresh,
+            penalty_p=self.penalty_p,
+            penalty_q=self.penalty_q,
+            reduce_step=self.reduce_step,
+            with_reid=True if self.reid_cfg is not None else False)
 
         # update matched tracklets
         for itracked, idet in matches:

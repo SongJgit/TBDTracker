@@ -20,7 +20,7 @@ def save_results(folder_name, seq_name, results, data_type='default'):
         for frame_id, target_ids, tlwhs, clses, scores in results:
             for id, tlwh, score, cls in zip(target_ids, tlwhs, scores, clses):
                 f.write(f'{frame_id},{id},{tlwh[0]:.2f},{tlwh[1]:.2f},{tlwh[2]:.2f},{tlwh[3]:.2f},{score:.2f},'
-                        f'-1,-1,-1, {cls}\n')
+                        f'-1,-1,-1,{cls}\n')
 
     f.close()
 

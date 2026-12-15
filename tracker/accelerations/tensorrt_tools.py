@@ -2,7 +2,8 @@
 
 import os
 import torch
-from loguru import logger
+
+from tracker.utils.logger_config import global_logger as logger
 
 import numpy as np
 
@@ -12,10 +13,8 @@ try:
     import tensorrt as trt
 
 except ImportError:
-    print(
-        "Warning: tensorrt not detected.\n"
-        "To enable, install with: pip install tensorrt"
-    )
+    print('Warning: tensorrt not detected.\n'
+          'To enable, install with: pip install tensorrt')
 
 
 class TensorRTConverter(object):
