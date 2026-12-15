@@ -1,9 +1,9 @@
 
-DATASET_CFG="soccernet"
-TRACKER_CFG="sparsetrack"
-DETECTED_FOLDER="/home/feng/songj_workspace/MOT_Datasets/SNMOT/test"
-EVAL_YAML="SNMOT"
-SAVE_FOLDER="fromdet-KF"
+DATASET_CFG="dancetrack-val"
+TRACKER_CFG="improassoc"
+DETECTED_FOLDER="./results_detected/dance_yolo11n/val"
+EVAL_YAML="DanceTrack"
+SAVE_FOLDER="fromdet-KF-yolo11"
 
 # 执行跟踪命令
 python track.py \

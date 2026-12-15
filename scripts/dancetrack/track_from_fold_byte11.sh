@@ -1,9 +1,12 @@
+#!/bin/bash
 
-DATASET_CFG="soccernet"
-TRACKER_CFG="ocsort"
-DETECTED_FOLDER="/home/feng/songj_workspace/MOT_Datasets/SNMOT/test"
-EVAL_YAML="SNMOT"
+DATASET_CFG="dancetrack-val"
+TRACKER_CFG="bytetrack"
+EVAL_YAML="DanceTrack"
+DETECTED_FOLDER="./results_detected/dance_yolo11n/val"
+
 SAVE_FOLDER="fromdet-KF-test"
+
 
 # 执行跟踪命令
 python track.py \
