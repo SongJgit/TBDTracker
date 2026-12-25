@@ -19,6 +19,9 @@ We are currently organizing the code and uploading it in stages.
 
 📖 **How to Use**：[English](docs/how_to_use_en.md) · [中文](docs/how_to_use_zh.md)
 
+📦 **Weights & precomputed detections**：[OpenXLab `SongJ/TBDTracker`](https://openxlab.org.cn/datasets/SongJ/TBDTracker)
+— see [how_to_use §1.1](docs/how_to_use_en.md#11-weights--precomputed-detections-openxlab) for the download commands.
+
 ## 📄 Documentation
 
 

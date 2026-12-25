@@ -18,7 +18,42 @@ pip install -e .
 Optional, only needed for learning-aided Kalman filters (KNet / SKNet / SIKNet / PKNet):
 
 - Install [FilterNet](https://github.com/SongJgit/filternet)
-- Download the detector / ReID weights listed in [`weights/README.md`](../weights/README.md) into `weights/`
+
+### 1.1 Weights & Precomputed Detections (OpenXLab)
+
+Detector weights and the precomputed DanceTrack detections are hosted in the OpenXLab dataset repo
+[`SongJ/TBDTracker`](https://openxlab.org.cn/datasets/SongJ/TBDTracker):
+
+```
+/weights/detector_weights/*.pt                       # detector weights
+/results_detected/dance/val/<seq>/det/det.txt        # DanceTrack val detections
+```
+
+```bash
+pip install -U openxlab
+openxlab login                 # paste the AK / SK of your OpenXLab account
+
+cd TBDTracker                  # repository root
+
+# 1) detector weights (~2.3 GB)
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /weights --target-path .
+cp -r ./SongJ___TBDTracker/weights/. ./weights/
+rm -rf ./SongJ___TBDTracker
+
+# 2) precomputed DanceTrack detections (~12 MB)
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /results_detected --target-path .
+cp -r ./SongJ___TBDTracker/results_detected/. ./results_detected/
+rm -rf ./SongJ___TBDTracker
+```
+
+Notes:
+
+- The CLI always unpacks under `<target-path>/SongJ___TBDTracker/`, hence the `cp` + `rm` above.
+- `openxlab dataset info` cannot list files of a repo that requires login (the SDK uses an unauthenticated
+  context); verify with the `download` command above or on the web page instead.
+- Once the detections are in place, **skip §5.1 and go straight to §5.2 (track)**.
+- Individual files can be fetched the same way, e.g.
+  `--source-path /weights/detector_weights/yolox_x_dancetrack_ablation.pt`.
 
 ---
 

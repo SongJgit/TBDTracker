@@ -18,7 +18,42 @@ pip install -e .
 可选（仅在使用学习型卡尔曼滤波 KNet / SKNet / SIKNet / PKNet 时需要）：
 
 - 安装 [FilterNet](https://github.com/SongJgit/filternet)
-- 按 [`weights/README.md`](../weights/README.md) 下载检测器 / ReID 权重到 `weights/` 目录
+
+### 1.1 权重与预置检测结果（OpenXLab）
+
+检测器权重与 DanceTrack 预置检测结果托管在 OpenXLab 数据集仓库
+[`SongJ/TBDTracker`](https://openxlab.org.cn/datasets/SongJ/TBDTracker)：
+
+```
+/weights/detector_weights/*.pt                       # 检测器权重
+/results_detected/dance/val/<seq>/det/det.txt        # DanceTrack val 检测结果
+```
+
+```bash
+pip install -U openxlab
+openxlab login                 # 输入你 OpenXLab 账号的 AK / SK
+
+cd TBDTracker                  # 仓库根目录
+
+# 1) 检测器权重（约 2.3 GB）
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /weights --target-path .
+cp -r ./SongJ___TBDTracker/weights/. ./weights/
+rm -rf ./SongJ___TBDTracker
+
+# 2) DanceTrack 预置检测结果（约 12 MB）
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /results_detected --target-path .
+cp -r ./SongJ___TBDTracker/results_detected/. ./results_detected/
+rm -rf ./SongJ___TBDTracker
+```
+
+说明：
+
+- CLI 固定把内容解到 `<target-path>/SongJ___TBDTracker/` 下，所以需要上面那句 `cp` + `rm` 归位。
+- `openxlab dataset info` 无法列出需要登录的仓库的文件（SDK 用的是未登录上下文），请用上面的 `download`
+  命令或网页端核对。
+- 检测结果就位后，**可跳过 §5.1，直接从 §5.2（跟踪）开始**。
+- 也可单独下载某个文件，例如
+  `--source-path /weights/detector_weights/yolox_x_dancetrack_ablation.pt`。
 
 ---
 
