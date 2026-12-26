@@ -55,6 +55,81 @@ Notes:
 - Individual files can be fetched the same way, e.g.
   `--source-path /weights/detector_weights/yolox_x_dancetrack_ablation.pt`.
 
+### 1.2 Datasets (OpenXLab)
+
+The two benchmarks used in this guide are hosted on OpenXLab as archives:
+
+| Archive | Size | Extracts to |
+| :--- | ---: | :--- |
+| `/datasets/DanceTrack.zip` | 18.0 GB | `${COMMON_ROOT}/DanceTrack/{train,val,test}` |
+| `/datasets/SNMOT.zip` | 18.5 GB | `${COMMON_ROOT}/SNMOT/{train,test,labels}` |
+
+```bash
+cd ${COMMON_ROOT}              # e.g. /data/MOT_Datasets (create it if needed)
+
+# DanceTrack (~18 GB)
+openxlab dataset download --dataset-repo SongJ/TBDTracker \
+    --source-path /datasets/DanceTrack.zip --target-path .
+unzip -q ./SongJ___TBDTracker/datasets/DanceTrack.zip -d .
+rm -rf ./SongJ___TBDTracker
+
+# SNMOT (~18.5 GB)
+openxlab dataset download --dataset-repo SongJ/TBDTracker \
+    --source-path /datasets/SNMOT.zip --target-path .
+unzip -q ./SongJ___TBDTracker/datasets/SNMOT.zip -d .
+rm -rf ./SongJ___TBDTracker
+```
+
+Both archives contain the top-level folder, so `-d .` gives exactly the roots expected by
+[`paths/paths.yaml`](../paths/paths.yaml):
+
+```yaml
+ORIGIN_DATAROOT_DANCETRACK: '${COMMON_ROOT}/DanceTrack'
+ORIGIN_DATAROOT_SNMOT:      '${COMMON_ROOT}/SNMOT'
+```
+
+#### MOT → YOLO conversion (needed to train/finetune a detector)
+
+The archives ship the original MOT layout. YOLOX training expects the YOLO layout
+(`images/`, `labels/`, plus a `<split>.txt` index), which
+[`tools/convert_StandardMOT_to_yolo.py`](../tools/convert_StandardMOT_to_yolo.py) generates:
+
+```bash
+# run from the repository root: the index is written to ./datasets/<dataset>/<split>.txt
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/DanceTrack --split train --generate_imgs
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/DanceTrack --split val   --generate_imgs
+
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/SNMOT     --split train --generate_imgs
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/SNMOT     --split test  --generate_imgs
+```
+
+Output per split (produces exactly the layout the official YOLOX configs expect):
+
+```
+${COMMON_ROOT}/DanceTrack/images/val/dancetrack0004/00000001.jpg   # symlink to val/../img1
+${COMMON_ROOT}/DanceTrack/labels/val/dancetrack0004/00000001.txt   # "cls xc yc w h", normalised
+./datasets/DanceTrack/val.txt                                      # absolute-path index
+```
+
+Notes:
+
+- `--generate_imgs` creates the `images/` symlinks; omit it if you only need the labels.
+- DanceTrack `test` has no `gt/gt.txt` (annotations withheld), so conversion covers `train` / `val`
+  only; this is also why `images/` and `labels/` are **not** shipped in the archive — symlinks would
+  break after extraction, so the step above recreates them in place.
+- The conversion is only needed when you train or finetune a detector. With the pre-trained weights
+  from §1.1 you can go straight to §5.1 detect.
+
+Other notes:
+
+- Archived uncompressed (`zip -0`): JPEG frames do not compress, so this costs no size and unpacks fast.
+- Also excluded: DanceTrack's `images/` + `labels/`, and the third-party `bytetrack_models/` /
+  `centernet_models/`; SNMOT's duplicated `*.zip` archives. SNMOT `labels/` is kept.
+- SNMOT ships per-sequence `det/det.txt`, so `detect.py` is not needed for it — that is why
+  `DET_DATAROOT_SNMOT` points into the dataset itself.
+- DanceTrack and SoccerNet are distributed under their own licences; check them before redistribution
+  or commercial use.
+
 ---
 
 ## 2. Configure Paths (do this first)

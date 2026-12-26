@@ -55,6 +55,75 @@ rm -rf ./SongJ___TBDTracker
 - 也可单独下载某个文件，例如
   `--source-path /weights/detector_weights/yolox_x_dancetrack_ablation.pt`。
 
+### 1.2 数据集（OpenXLab）
+
+本教程用到的两个数据集同样托管在 OpenXLab，以压缩包形式提供：
+
+| 压缩包 | 大小 | 解压后位置 |
+| :--- | ---: | :--- |
+| `/datasets/DanceTrack.zip` | 18.0 GB | `${COMMON_ROOT}/DanceTrack/{train,val,test}` |
+| `/datasets/SNMOT.zip` | 18.5 GB | `${COMMON_ROOT}/SNMOT/{train,test,labels}` |
+
+```bash
+cd ${COMMON_ROOT}              # 例如 /data/MOT_Datasets（不存在先创建）
+
+# DanceTrack（约 18 GB）
+openxlab dataset download --dataset-repo SongJ/TBDTracker \
+    --source-path /datasets/DanceTrack.zip --target-path .
+unzip -q ./SongJ___TBDTracker/datasets/DanceTrack.zip -d .
+rm -rf ./SongJ___TBDTracker
+
+# SNMOT（约 18.5 GB）
+openxlab dataset download --dataset-repo SongJ/TBDTracker \
+    --source-path /datasets/SNMOT.zip --target-path .
+unzip -q ./SongJ___TBDTracker/datasets/SNMOT.zip -d .
+rm -rf ./SongJ___TBDTracker
+```
+
+两个压缩包内都已包含顶层目录，所以 `-d .` 会直接得到
+[`paths/paths.yaml`](../paths/paths.yaml) 期望的根路径：
+
+```yaml
+ORIGIN_DATAROOT_DANCETRACK: '${COMMON_ROOT}/DanceTrack'
+ORIGIN_DATAROOT_SNMOT:      '${COMMON_ROOT}/SNMOT'
+```
+
+#### MOT → YOLO 格式转换（训练/微调检测器时才需要）
+
+压缩包里是原始 MOT 布局；YOLOX 训练需要 YOLO 布局（`images/`、`labels/` 以及 `<split>.txt` 索引），
+由 [`tools/convert_StandardMOT_to_yolo.py`](../tools/convert_StandardMOT_to_yolo.py) 生成：
+
+```bash
+# 在仓库根目录执行：索引会写到 ./datasets/<数据集>/<split>.txt
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/DanceTrack --split train --generate_imgs
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/DanceTrack --split val   --generate_imgs
+
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/SNMOT     --split train --generate_imgs
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/SNMOT     --split test  --generate_imgs
+```
+
+每个 split 生成（正是官方 YOLOX 配置期望的布局）：
+
+```
+${COMMON_ROOT}/DanceTrack/images/val/dancetrack0004/00000001.jpg   # 指向 val/../img1 的软链接
+${COMMON_ROOT}/DanceTrack/labels/val/dancetrack0004/00000001.txt   # "cls xc yc w h"，已归一化
+./datasets/DanceTrack/val.txt                                      # 绝对路径索引
+```
+
+- `--generate_imgs` 才会创建 `images/` 软链接；只要标签可省略该参数。
+- DanceTrack 的 `test` 没有 `gt/gt.txt`（标注未公开），所以转换只覆盖 `train` / `val`；这也是压缩包
+  里**不含** `images/`、`labels/` 的原因——软链接解压后会失效，用上面的步骤就地重建即可。
+- 只有训练/微调检测器时才需要这一步；用 §1.1 的预训练权重可直接进入 §5.1 检测。
+
+其它说明：
+
+- 打包时用了 `zip -0`（不压缩）：JPEG 帧本身不可压缩，不压缩既不增大体积、解压还更快。
+- 另外排除：DanceTrack 的 `images/` 与 `labels/`、第三方 `bytetrack_models/` 与 `centernet_models/`；
+  SNMOT 的重复 `*.zip` 归档。SNMOT 的 `labels/` 已保留。
+- SNMOT 各序列自带 `det/det.txt`，因此**不需要跑 detect.py**——这也是
+  `DET_DATAROOT_SNMOT` 指向数据集自身的原因。
+- DanceTrack 与 SoccerNet 各有自己的许可条款，二次分发或商用前请先确认。
+
 ---
 
 ## 2. 配置路径（最先做这一步）
