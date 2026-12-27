@@ -20,7 +20,7 @@ We are currently organizing the code and uploading it in stages.
 📖 **How to Use**：[English](docs/how_to_use_en.md) · [中文](docs/how_to_use_zh.md)
 
 📦 **Weights, datasets & precomputed detections**：[OpenXLab `SongJ/TBDTracker`](https://openxlab.org.cn/datasets/SongJ/TBDTracker)
-— see [how_to_use §1.1–1.2](docs/how_to_use_en.md#11-weights--precomputed-detections-openxlab) for the download commands.
+— see the [Quick Start](docs/how_to_use_en.md#quick-start-zero--tracking-result) / [快速开始](docs/how_to_use_zh.md#快速开始从零到一条跟踪结果) for the full command sequence.
 
 ## 📄 Documentation
 

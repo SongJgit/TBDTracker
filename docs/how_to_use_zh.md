@@ -6,6 +6,60 @@
 
 ---
 
+## 快速开始（从零到一条跟踪结果）
+
+按顺序复制执行即可。除特别说明外，均在仓库根目录运行。
+
+```bash
+# ---------- 1. 安装项目 ----------
+pip install -e .
+pip install -U openxlab
+
+# ---------- 2. 登录 OpenXLab（AK / SK 来自 https://openxlab.org.cn） ----------
+openxlab login
+
+# ---------- 3. 检测器权重（约 2.3 GB） ----------
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /weights --target-path .
+cp -r ./SongJ___TBDTracker/weights/. ./weights/
+rm -rf ./SongJ___TBDTracker
+
+# ---------- 4. DanceTrack 预置检测结果（约 12 MB，有了它第 7 步可跳过） ----------
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /results_detected --target-path .
+cp -r ./SongJ___TBDTracker/results_detected/. ./results_detected/
+rm -rf ./SongJ___TBDTracker
+
+# ---------- 5. DanceTrack 数据集（约 18 GB） ----------
+export COMMON_ROOT=/data/MOT_Datasets   # ← 改成自己的路径，须与 paths/paths.yaml 的 COMMON_ROOT 一致
+cd ${COMMON_ROOT}              # 目录不存在先 mkdir -p
+openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /datasets/DanceTrack.zip --target-path .
+unzip -q ./SongJ___TBDTracker/datasets/DanceTrack.zip -d .
+rm -rf ./SongJ___TBDTracker
+cd -                           # 回到仓库根目录
+
+# ---------- 6.（可选）生成 YOLO 布局，仅训练检测器时需要 ----------
+python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/DanceTrack --split val --generate_imgs
+
+# ---------- 7. 检测（若第 4 步已就位可跳过） ----------
+sh ./scripts/dancetrack/dance_detect.sh
+
+# ---------- 8. 跟踪 + 评估 ----------
+sh ./scripts/dancetrack/track_from_fold_byte.sh
+```
+
+| 步骤 | 对应章节 | 说明 |
+| ---: | :------ | :---- |
+| 1 | [§1](#1-环境与安装) | 用 KNet 时另需安装 `FilterNet` |
+| 2–5 | [§1.1](#11-资产清单openxlab) | 体积、校验值、每项内容说明 |
+| 5 | [§2](#2-配置路径最先做这一步) | `${COMMON_ROOT}` 来自 `paths/paths.yaml` |
+| 6 | [§1.2](#12-mot--yolo-格式转换) | 仅训练/微调检测器时需要 |
+| 7 | [§5.1](#51-检测) | `detect.py` 写到 `${DET_DATAROOT_DANCETRACK}/val/<seq>/det/det.txt` |
+| 8 | [§5.2](#52-跟踪--评估) | 跟踪结果 + `trackeval/` 指标 |
+
+SNMOT 同理：把第 5–6 步里的 `DanceTrack` 换成 `SNMOT` 即可；SNMOT 各序列自带 `det/det.txt`，
+因此第 7 步对它永远不需要。
+
+---
+
 ## 1. 环境与安装
 
 - Python >= 3.10，支持 Linux / macOS / Windows
@@ -19,76 +73,63 @@ pip install -e .
 
 - 安装 [FilterNet](https://github.com/SongJgit/filternet)
 
-### 1.1 权重与预置检测结果（OpenXLab）
+### 1.1 资产清单（OpenXLab）
 
-检测器权重与 DanceTrack 预置检测结果托管在 OpenXLab 数据集仓库
-[`SongJ/TBDTracker`](https://openxlab.org.cn/datasets/SongJ/TBDTracker)：
+本教程所需的全部资产——检测器权重、两个基准数据集、DanceTrack 预置检测结果——都发布在
+OpenXLab 数据集仓库 [`SongJ/TBDTracker`](https://openxlab.org.cn/datasets/SongJ/TBDTracker)。
+下载命令见[快速开始](#快速开始从零到一条跟踪结果)，本节说明每一项的具体内容。
 
 ```
-/weights/detector_weights/*.pt                       # 检测器权重
-/results_detected/dance/val/<seq>/det/det.txt        # DanceTrack val 检测结果
+/weights/detector_weights/*.pt                    # 检测器权重
+/datasets/DanceTrack.zip                          # DanceTrack，原始 MOT 布局
+/datasets/SNMOT.zip                               # SoccerNet-MOT，原始 MOT 布局
+/results_detected/dance/val/<seq>/det/det.txt     # DanceTrack val 检测结果
 ```
 
-```bash
-pip install -U openxlab
-openxlab login                 # 输入你 OpenXLab 账号的 AK / SK
+**权重** → 放到 `TBDTracker/weights/detector_weights/`（共约 2.3 GB）：
 
-cd TBDTracker                  # 仓库根目录
+| 文件 | 大小 | 适用数据集 |
+| :--- | ---: | :--- |
+| `yolox_x_dancetrack_ablation.pt` | 792 MB | DanceTrack |
+| `yolox_x_MOT17_ablation.pt` | 792 MB | MOT17 |
+| `yolox_x_MOT20_ablation.pt` | 792 MB | MOT20 |
+| `yolo12_n_AntiUAV_1600_ablation.pt` | 11 MB | AntiUAV / MMUAV |
 
-# 1) 检测器权重（约 2.3 GB）
-openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /weights --target-path .
-cp -r ./SongJ___TBDTracker/weights/. ./weights/
-rm -rf ./SongJ___TBDTracker
+**数据集** → 解压到 `${COMMON_ROOT}`，即 `paths/paths.yaml` 已引用的根目录：
 
-# 2) DanceTrack 预置检测结果（约 12 MB）
-openxlab dataset download --dataset-repo SongJ/TBDTracker --source-path /results_detected --target-path .
-cp -r ./SongJ___TBDTracker/results_detected/. ./results_detected/
-rm -rf ./SongJ___TBDTracker
+| 压缩包 | 大小 | 解压后 |
+| :--- | ---: | :--- |
+| `/datasets/DanceTrack.zip` | 18.0 GB | `${COMMON_ROOT}/DanceTrack/{train,val,test}/<seq>/{img1,gt,seqinfo.ini}` |
+| `/datasets/SNMOT.zip` | 18.5 GB | `${COMMON_ROOT}/SNMOT/{train,test}/<seq>/{img1,gt,det,seqinfo.ini}` + `labels/` |
+
+压缩包 sha256（可用 `sha256sum <文件>` 自校验）：
+
+```
+2666efb6d56c991896643d34cb30f29017d5fbb600d4427030b2bc00afda0d24  DanceTrack.zip
+1aa0b6aaf921b9b32b1d6d175f63c549513751324fe4ba3c8b34da12c09b8b96  SNMOT.zip
 ```
 
-说明：
+**预置检测结果** → `results_detected/dance/val/<seq>/det/det.txt`（25 个 val 序列、228,924 个框、
+12 MB）。就位后即可跳过 §5.1。
 
-- CLI 固定把内容解到 `<target-path>/SongJ___TBDTracker/` 下，所以需要上面那句 `cp` + `rm` 归位。
-- `openxlab dataset info` 无法列出需要登录的仓库的文件（SDK 用的是未登录上下文），请用上面的 `download`
+注意事项：
+
+- CLI 固定把内容解到 `<target-path>/SongJ___TBDTracker/` 下，所以需要上面的 `cp` + `rm` 归位。
+- `openxlab dataset info` 无法列出需要登录的仓库的文件（SDK 用的是未登录上下文），请用 `download`
   命令或网页端核对。
-- 检测结果就位后，**可跳过 §5.1，直接从 §5.2（跟踪）开始**。
 - 也可单独下载某个文件，例如
   `--source-path /weights/detector_weights/yolox_x_dancetrack_ablation.pt`。
+- DanceTrack 的 `test` 划分**没有** `gt/gt.txt`（官方未公开标注），只能用于推理或提交。
+- 两个压缩包都**不含** `images/`、`labels/`：`images/` 原本是指向 `train|val|test/<seq>/img1`
+  的软链接树，解压后会失效，需要时用 §1.2 就地重建。
+- 已剔除与跟踪无关的内容：DanceTrack 的 `bytetrack_models/`、`centernet_models/`、
+  `dancetrack_url.xlsx`；SNMOT 的重复归档 `ORIGIN-SNMOT.zip` / `train.zip` / `test.zip`（约 35 GB）。
+  SNMOT 的 `labels/` 已保留。
+- SNMOT 各序列自带 `det/det.txt`，因此**不需要跑 detect.py**——这也是 `DET_DATAROOT_SNMOT`
+  指向数据集自身的原因。
+- DanceTrack 与 SoccerNet 各有自己的许可条款，二次分发或商用前请先确认。
 
-### 1.2 数据集（OpenXLab）
-
-本教程用到的两个数据集同样托管在 OpenXLab，以压缩包形式提供：
-
-| 压缩包 | 大小 | 解压后位置 |
-| :--- | ---: | :--- |
-| `/datasets/DanceTrack.zip` | 18.0 GB | `${COMMON_ROOT}/DanceTrack/{train,val,test}` |
-| `/datasets/SNMOT.zip` | 18.5 GB | `${COMMON_ROOT}/SNMOT/{train,test,labels}` |
-
-```bash
-cd ${COMMON_ROOT}              # 例如 /data/MOT_Datasets（不存在先创建）
-
-# DanceTrack（约 18 GB）
-openxlab dataset download --dataset-repo SongJ/TBDTracker \
-    --source-path /datasets/DanceTrack.zip --target-path .
-unzip -q ./SongJ___TBDTracker/datasets/DanceTrack.zip -d .
-rm -rf ./SongJ___TBDTracker
-
-# SNMOT（约 18.5 GB）
-openxlab dataset download --dataset-repo SongJ/TBDTracker \
-    --source-path /datasets/SNMOT.zip --target-path .
-unzip -q ./SongJ___TBDTracker/datasets/SNMOT.zip -d .
-rm -rf ./SongJ___TBDTracker
-```
-
-两个压缩包内都已包含顶层目录，所以 `-d .` 会直接得到
-[`paths/paths.yaml`](../paths/paths.yaml) 期望的根路径：
-
-```yaml
-ORIGIN_DATAROOT_DANCETRACK: '${COMMON_ROOT}/DanceTrack'
-ORIGIN_DATAROOT_SNMOT:      '${COMMON_ROOT}/SNMOT'
-```
-
-#### MOT → YOLO 格式转换（训练/微调检测器时才需要）
+### 1.2 MOT → YOLO 格式转换
 
 压缩包里是原始 MOT 布局；YOLOX 训练需要 YOLO 布局（`images/`、`labels/` 以及 `<split>.txt` 索引），
 由 [`tools/convert_StandardMOT_to_yolo.py`](../tools/convert_StandardMOT_to_yolo.py) 生成：
@@ -105,24 +146,14 @@ python tools/convert_StandardMOT_to_yolo.py --data_root ${COMMON_ROOT}/SNMOT    
 每个 split 生成（正是官方 YOLOX 配置期望的布局）：
 
 ```
-${COMMON_ROOT}/DanceTrack/images/val/dancetrack0004/00000001.jpg   # 指向 val/../img1 的软链接
+${COMMON_ROOT}/DanceTrack/images/val/dancetrack0004/00000001.jpg   # 指向 val/.../img1 的软链接
 ${COMMON_ROOT}/DanceTrack/labels/val/dancetrack0004/00000001.txt   # "cls xc yc w h"，已归一化
 ./datasets/DanceTrack/val.txt                                      # 绝对路径索引
 ```
 
 - `--generate_imgs` 才会创建 `images/` 软链接；只要标签可省略该参数。
-- DanceTrack 的 `test` 没有 `gt/gt.txt`（标注未公开），所以转换只覆盖 `train` / `val`；这也是压缩包
-  里**不含** `images/`、`labels/` 的原因——软链接解压后会失效，用上面的步骤就地重建即可。
-- 只有训练/微调检测器时才需要这一步；用 §1.1 的预训练权重可直接进入 §5.1 检测。
-
-其它说明：
-
-- 打包时用了 `zip -0`（不压缩）：JPEG 帧本身不可压缩，不压缩既不增大体积、解压还更快。
-- 另外排除：DanceTrack 的 `images/` 与 `labels/`、第三方 `bytetrack_models/` 与 `centernet_models/`；
-  SNMOT 的重复 `*.zip` 归档。SNMOT 的 `labels/` 已保留。
-- SNMOT 各序列自带 `det/det.txt`，因此**不需要跑 detect.py**——这也是
-  `DET_DATAROOT_SNMOT` 指向数据集自身的原因。
-- DanceTrack 与 SoccerNet 各有自己的许可条款，二次分发或商用前请先确认。
+- 转换依赖 `gt/gt.txt`，所以 DanceTrack 只能覆盖 `train` / `val`（`test` 没有标注）。
+- 只有训练/微调检测器时才需要这一步；用 §1.1 的权重可直接进入 §5.1 检测。
 
 ---
 
@@ -173,11 +204,8 @@ ${COMMON_ROOT}/DanceTrack/
 └── seqmaps/                 # （可选）
 ```
 
-将标准 MOT 数据集转换为训练检测器所用的 YOLO 风格布局：
-
-```bash
-python tools/convert_StandardMOT_to_yolo.py --data_root /data/MOT_Datasets/DanceTrack --split val --generate_imgs
-```
+不想自行下载时，直接解压 §1.1 提供的压缩包即可得到该布局（见[快速开始](#快速开始从零到一条跟踪结果)第 5 步）。
+训练检测器所需的 YOLO 布局由 [§1.2](#12-mot--yolo-格式转换) 的转换脚本生成。
 
 可选：生成一半的 train/val 划分：
 
